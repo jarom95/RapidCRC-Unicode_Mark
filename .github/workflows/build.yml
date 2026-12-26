@@ -1,0 +1,37 @@
+name: Build RapidCRC
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86
+            platform: Win32
+            outdir: Release
+          - arch: x64
+            platform: x64
+            outdir: x64/Release
+    name: Build ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # The project asks for the old v141_xp toolset, so override it with VS 2022
+      - name: Build
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+          & $msbuild rapidcrc.vcxproj /m /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: RapidCRC-${{ matrix.arch }}
+          path: ${{ matrix.outdir }}/rapidcrc.exe
+          if-no-files-found: error
