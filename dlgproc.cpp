@@ -185,6 +185,12 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 			break;
 		}
 		break;
+	case WM_UPDATE_OVERLAY:
+        UpdateResultOverlay(hWnd);
+        return 0;
+	case WM_MOVE:
+        UpdateResultOverlay(hWnd);
+        break;
 	case WM_DRAWITEM:
         if(wParam == ID_STATIC_RESULT_ICON) {
             DrawResultIcon((LPDRAWITEMSTRUCT)lParam);
@@ -417,6 +423,12 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
                         PostMessage(hWnd, WM_COMMAND, MAKEWPARAM(ID_BTN_PLAY_PAUSE, 0), 0);
                     }
                 }
+			    break;
+		    case ID_BTN_HIDE_MARK:
+			    if(HIWORD(wParam) == BN_CLICKED){
+				    HideResultOverlay(hWnd);
+				    return 0;
+			    }
 			    break;
 		    case ID_BTN_OPTIONS:
 			    if(HIWORD(wParam) == BN_CLICKED){
@@ -1437,6 +1449,9 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 	MoveWindow(arrHwnd[ID_BTN_HASH_IN_FILE], lACW * (leftMargin + 31 + 3) + 32, wHeight - lACH * actButtonY, lACW * 10 + 16, lACH * 19/10.0, FALSE);
 	MoveWindow(arrHwnd[ID_BTN_CRC_IN_FILENAME], lACW * (leftMargin + 38 + 5) + 64, wHeight - lACH * actButtonY, lACW * 21, lACH * 19/10.0, FALSE);
 	MoveWindow(arrHwnd[ID_BTN_CRC_IN_STREAM], lACW * (leftMargin + 59 + 6) + 64, wHeight - lACH * actButtonY, lACW * 25, lACH * 19/10.0, FALSE);
+	MoveWindow(arrHwnd[ID_BTN_HIDE_MARK], wWidth - lACW * 245/10.0, wHeight - lACH * actButtonY, lACW * 11, lACH * 19/10.0, FALSE);
+	// the list changes its size here, so the big mark has to follow
+	PostMessage(GetParent(arrHwnd[ID_LISTVIEW]), WM_UPDATE_OVERLAY, 0, 0);
 	MoveWindow(arrHwnd[ID_BTN_OPTIONS], wWidth - lACW * 125/10.0, wHeight - lACH * actButtonY, lACW * 11, lACH * 19/10.0, FALSE);
 	
 	MoveWindow(arrHwnd[ID_BTN_PLAY_PAUSE], wWidth - (lACW * 37 + 36 + 36), wHeight - lACH * 46/10.0, 32, lACH * 19/10.0, FALSE);

@@ -62,6 +62,7 @@ PCHAR* CommandLineToArgvA(PCHAR CmdLine, int* _argc);
 #define WM_SET_CTRLS_STATE			(WM_USER + 7)
 #define WM_ACCEPT_PIPE				(WM_USER + 8)
 #define WM_THREAD_FILEINFO_START	(WM_USER + 9)
+#define WM_UPDATE_OVERLAY			(WM_USER + 10)
 
 // some sizes for variables
 #define DEFAULT_BUFFER_SIZE_CALC	(8 * 1024)
@@ -202,6 +203,7 @@ PCHAR* CommandLineToArgvA(PCHAR CmdLine, int* _argc);
 #define ID_PROGRESS_FILE			24
 #define ID_PROGRESS_GLOBAL			25
 #define ID_STATIC_RESULT_ICON		26
+#define ID_BTN_HIDE_MARK			27
 
 #define NUM_CUSTOMIZABLE_BUTTONS    2
 
@@ -600,6 +602,9 @@ BOOL SetSubItemColumns(CONST HWND hWndListView);
 BOOL ShowResult(CONST HWND arrHwnd[ID_NUM_WINDOWS], FILEINFO * pFileinfo, SHOWRESULT_PARAMS * pshowresult_params);
 VOID DisplayStatusOverview(CONST HWND hEditStatus);
 COLORREF GetResultIconColor();
+VOID CreateResultOverlay(CONST HWND hMainWnd);
+VOID UpdateResultOverlay(CONST HWND hMainWnd);
+VOID HideResultOverlay(CONST HWND hMainWnd);
 VOID ScrollToFirstProblem(CONST HWND hListView);
 VOID MoveProblemFilesToTop(CONST HWND hListView);
 DWORD ShowErrorMsg ( CONST HWND hWndMain, CONST DWORD dwError );

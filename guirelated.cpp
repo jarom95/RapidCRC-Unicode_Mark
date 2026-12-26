@@ -207,6 +207,10 @@ VOID CreateAndInitChildWindows(HWND arrHwnd[ID_NUM_WINDOWS], WNDPROC arrOldWndPr
 
 	arrHwnd[ID_STATIC_RESULT_ICON]		= CreateWindow(TEXT("STATIC"), TEXT(""), SS_OWNERDRAW | WS_VISIBLE | WS_CHILD, 0, 0, 0, 0, hMainWnd, (HMENU)ID_STATIC_RESULT_ICON, g_hInstance, NULL);
 
+	// hidden until there is a mark to hide
+	arrHwnd[ID_BTN_HIDE_MARK]			= CreateWindow(TEXT("BUTTON"), TEXT("Hide Mark"), BS_PUSHBUTTON | WS_CHILD | WS_TABSTOP, 0, 0, 0, 0, hMainWnd, (HMENU)ID_BTN_HIDE_MARK, g_hInstance, NULL);
+	CreateResultOverlay(hMainWnd);
+
 	// select everywhere the font that is usually used today in all applications
 	for(i=0; i < ID_NUM_WINDOWS; i++)
 		SendMessage(arrHwnd[i], WM_SETFONT, (WPARAM)hFont, MAKELPARAM(FALSE, 0));
@@ -822,6 +826,101 @@ BOOL InsertItemIntoList(CONST HWND hListView, FILEINFO * pFileinfo,lFILEINFO *fi
 	return TRUE;
 }
 
+VOID CreateResultOverlay(CONST HWND hMainWnd)
+{
+	// a layered popup owned by the main window; mouse clicks pass through it
+	hResultOverlay = CreateWindowEx(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+		TEXT("STATIC"), NULL, WS_POPUP, 0, 0, 0, 0, hMainWnd, NULL, g_hInstance, NULL);
+}
+
+// draws the big mark, sized and centered to the file list
+static VOID PaintResultOverlay(CONST HWND hMainWnd, CONST TCHAR cGlyph)
+{
+	RECT rcList;
+	GetWindowRect(GetDlgItem(hMainWnd, ID_LISTVIEW), &rcList);
+	SIZE size = { rcList.right - rcList.left, rcList.bottom - rcList.top };
+	POINT pos = { rcList.left, rcList.top };
+	POINT origin = { 0, 0 };
+	if(size.cx <= 0 || size.cy <= 0)
+		return;
+
+	BITMAPINFO bmi = {0};
+	bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+	bmi.bmiHeader.biWidth = size.cx;
+	bmi.bmiHeader.biHeight = -size.cy;
+	bmi.bmiHeader.biPlanes = 1;
+	bmi.bmiHeader.biBitCount = 32;
+	bmi.bmiHeader.biCompression = BI_RGB;
+
+	DWORD *pPixels = NULL;
+	HDC hDC = CreateCompatibleDC(NULL);
+	HBITMAP hBitmap = CreateDIBSection(hDC, &bmi, DIB_RGB_COLORS, (void **)&pPixels, NULL, 0);
+	if(hBitmap == NULL) {
+		DeleteDC(hDC);
+		return;
+	}
+	HGDIOBJ hOldBitmap = SelectObject(hDC, hBitmap);
+
+	LOGFONT lf = {0};
+	GetObject((HFONT)SendDlgItemMessage(hMainWnd, ID_STATIC_RESULT_ICON, WM_GETFONT, 0, 0), sizeof(lf), &lf);
+	lf.lfHeight = -(min(size.cx, size.cy) * 8 / 10);
+	lf.lfQuality = ANTIALIASED_QUALITY;
+	HFONT hFont = CreateFontIndirect(&lf);
+	HGDIOBJ hOldFont = SelectObject(hDC, hFont);
+
+	// white on black first: the brightness then serves as the shape's coverage
+	GLYPHMETRICS gm;
+	CONST MAT2 identity = { {0, 1}, {0, 0}, {0, 0}, {0, 1} };
+	if(GetGlyphOutline(hDC, cGlyph, GGO_METRICS, &gm, 0, NULL, &identity) != GDI_ERROR) {
+		SetTextAlign(hDC, TA_LEFT | TA_BASELINE);
+		SetBkMode(hDC, TRANSPARENT);
+		SetTextColor(hDC, RGB(255, 255, 255));
+		TextOut(hDC, (size.cx - (int)gm.gmBlackBoxX) / 2 - gm.gmptGlyphOrigin.x,
+			(size.cy - (int)gm.gmBlackBoxY) / 2 + gm.gmptGlyphOrigin.y, &cGlyph, 1);
+	}
+	GdiFlush();
+
+	CONST DWORD opacity = 90;	// of 255, about 35%
+	for(LONG i = 0; i < size.cx * size.cy; i++) {
+		DWORD a = ((pPixels[i] >> 8) & 0xFF) * opacity / 255;
+		pPixels[i] = (a << 24)
+			| ((GetRValue(clrResultIcon) * a / 255) << 16)
+			| ((GetGValue(clrResultIcon) * a / 255) << 8)
+			| (GetBValue(clrResultIcon) * a / 255);
+	}
+
+	BLENDFUNCTION blend = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
+	UpdateLayeredWindow(hResultOverlay, NULL, &pos, &size, hDC, &origin, 0, &blend, ULW_ALPHA);
+
+	SelectObject(hDC, hOldFont);
+	SelectObject(hDC, hOldBitmap);
+	DeleteObject(hFont);
+	DeleteObject(hBitmap);
+	DeleteDC(hDC);
+}
+
+VOID UpdateResultOverlay(CONST HWND hMainWnd)
+{
+	TCHAR szGlyph[2] = TEXT("");
+	GetDlgItemText(hMainWnd, ID_STATIC_RESULT_ICON, szGlyph, 2);
+	bool bWanted = szGlyph[0] != 0 && !bOverlayDismissed;
+
+	ShowWindow(GetDlgItem(hMainWnd, ID_BTN_HIDE_MARK), bWanted ? SW_SHOW : SW_HIDE);
+
+	if(bWanted && !IsIconic(hMainWnd) && IsWindowVisible(hMainWnd)) {
+		PaintResultOverlay(hMainWnd, szGlyph[0]);
+		ShowWindow(hResultOverlay, SW_SHOWNOACTIVATE);
+	}
+	else
+		ShowWindow(hResultOverlay, SW_HIDE);
+}
+
+VOID HideResultOverlay(CONST HWND hMainWnd)
+{
+	bOverlayDismissed = true;
+	UpdateResultOverlay(hMainWnd);
+}
+
 // mismatched, missing or unreadable
 static bool IsProblemItem(CONST HWND hListView, CONST int iItem)
 {
@@ -1124,6 +1223,9 @@ static CONST COLORREF clrResultMissing	= RGB(0xFF, 0xC1, 0x07);
 static CONST COLORREF clrResultBad		= RGB(0xD3, 0x2F, 0x2F);
 static COLORREF clrResultIcon = clrResultOk;
 
+static HWND hResultOverlay = NULL;		// the big see-through mark over the file list
+static bool bOverlayDismissed = false;	// hidden by the user until the next result
+
 COLORREF GetResultIconColor()
 {
 	return clrResultIcon;
@@ -1153,6 +1255,11 @@ static VOID UpdateResultIcon(CONST HWND hIcon)
 
 	SetWindowText(hIcon, szGlyph);
 	InvalidateRect(hIcon, NULL, TRUE);
+
+	if(szGlyph[0] == 0)
+		bOverlayDismissed = false;
+	// posted, because this function also runs in the worker threads
+	PostMessage(GetParent(hIcon), WM_UPDATE_OVERLAY, 0, 0);
 
 	// give the progress bars the same color as the mark
 	WPARAM barState = PBST_NORMAL;		// green
