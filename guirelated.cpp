@@ -213,9 +213,9 @@ VOID CreateAndInitChildWindows(HWND arrHwnd[ID_NUM_WINDOWS], WNDPROC arrOldWndPr
 
 	// the result mark needs a much bigger symbol font
 	LOGFONT lfIcon = lf;
-	lfIcon.lfHeight = -(*plAveCharHeight * 5 / 2);
+	lfIcon.lfHeight = -(*plAveCharHeight * 5);
 	lfIcon.lfWidth = 0;
-	lfIcon.lfWeight = FW_BOLD;
+	lfIcon.lfWeight = FW_HEAVY;
 	StringCchCopy(lfIcon.lfFaceName, LF_FACESIZE, TEXT("Segoe UI Symbol"));
 	SendMessage(arrHwnd[ID_STATIC_RESULT_ICON], WM_SETFONT, (WPARAM)CreateFontIndirect(&lfIcon), MAKELPARAM(FALSE, 0));
 
@@ -1087,15 +1087,15 @@ static VOID UpdateResultIcon(CONST HWND hIcon)
 	if(SyncQueue.bThreadDone && SyncQueue.isQueueEmpty()) {
 		if(SyncQueue.dwCountNotOK > 0) {
 			clrResultIcon = clrResultBad;
-			szGlyph = TEXT("\x2717");
+			szGlyph = TEXT("\x2718");
 		}
 		else if(SyncQueue.dwCountNotFound > 0 || SyncQueue.dwCountErrors > 0) {
 			clrResultIcon = clrResultMissing;
-			szGlyph = TEXT("\x2717");
+			szGlyph = TEXT("\x2718");
 		}
 		else if(!SyncQueue.bStopped && SyncQueue.dwCountOK > 0 && SyncQueue.dwCountOK == SyncQueue.dwCountTotal) {
 			clrResultIcon = clrResultOk;
-			szGlyph = TEXT("\x2713");
+			szGlyph = TEXT("\x2714");
 		}
 	}
 
