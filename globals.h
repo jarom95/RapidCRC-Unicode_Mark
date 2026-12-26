@@ -480,6 +480,7 @@ struct PROGRAM_OPTIONS_FILE {
     BOOL            bProblemFilesOnTop;		// new fields go at the end: the struct is the file format
     BOOL            bShowLargeMark;
     BOOL            bShowSmallMark;
+    BOOL            bShowSizeColumn;
     void            SetDefaults();
     PROGRAM_OPTIONS_FILE& operator=(const PROGRAM_OPTIONS& other);
 };
@@ -523,6 +524,7 @@ struct PROGRAM_OPTIONS {
     BOOL            bProblemFilesOnTop;
     BOOL            bShowLargeMark;
     BOOL            bShowSmallMark;
+    BOOL            bShowSizeColumn;
     PROGRAM_OPTIONS& operator=(const PROGRAM_OPTIONS_FILE& other);
 };
 

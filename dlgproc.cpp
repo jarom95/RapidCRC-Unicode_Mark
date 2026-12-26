@@ -24,6 +24,7 @@
 #include <windowsx.h>
 #include <Shobjidl.h>
 #include "CSyncQueue.h"
+#include <shlwapi.h>
 
 /*****************************************************************************
 *                     INLINE FUNCTIONS for this file                         *
@@ -749,6 +750,12 @@ INT_PTR CALLBACK DlgProcOptions(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
 				return TRUE;
 			}
 			break;
+        case IDC_CHECK_SIZE_COLUMN:
+            if(HIWORD(wParam) == BN_CLICKED){
+				program_options_temp.bShowSizeColumn = (IsDlgButtonChecked(hDlg, IDC_CHECK_SIZE_COLUMN) == BST_CHECKED);
+				return TRUE;
+			}
+			break;
         case IDC_CHECK_LARGE_MARK:
             if(HIWORD(wParam) == BN_CLICKED){
 				program_options_temp.bShowLargeMark = (IsDlgButtonChecked(hDlg, IDC_CHECK_LARGE_MARK) == BST_CHECKED);
@@ -1169,7 +1176,15 @@ __inline VOID ProcessTextQuery(NMLVDISPINFO * pnmlvdispinfo)
 		if(ed2kNum) ed2kNum+=md5Num+crcNum;
 		if(md5Num) md5Num+=crcNum;*/
 
-		if(pnmlvdispinfo->item.iSubItem==0) {
+		// the last column is the file size
+		if(pnmlvdispinfo->item.iSubItem == Header_GetItemCount(ListView_GetHeader(pnmlvdispinfo->hdr.hwndFrom)) - 1) {
+			static TCHAR szSize[32];
+			szSize[0] = 0;
+			// stays empty for files that could not be found or opened
+			if(pFileinfo->dwError == NOERROR || pFileinfo->qwFilesize > 0)
+				StrFormatByteSizeW(pFileinfo->qwFilesize, szSize, 32);
+			pnmlvdispinfo->item.pszText = szSize;
+		} else if(pnmlvdispinfo->item.iSubItem==0) {
             pnmlvdispinfo->item.pszText = (LPTSTR)pFileinfo->szFilenameShort;
         } else {
             pnmlvdispinfo->item.pszText = pFileinfo->szInfo;
@@ -1203,6 +1218,14 @@ __inline VOID ProcessTextQuery(NMLVDISPINFO * pnmlvdispinfo)
 }
 
 
+static int CALLBACK CompareBySize(LPARAM lParam1, LPARAM lParam2, LPARAM bAscending)
+{
+	QWORD qwSize1 = ((FILEINFO *)lParam1)->qwFilesize;
+	QWORD qwSize2 = ((FILEINFO *)lParam2)->qwFilesize;
+	int result = qwSize1 < qwSize2 ? -1 : (qwSize1 > qwSize2 ? 1 : 0);
+	return bAscending ? result : -result;
+}
+
 /*****************************************************************************
 __inline VOID ProcessColumnClick(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST NMLISTVIEW * pnmlistview, DWORD * pdwSortStatus)
 	arrHwnd			: (IN) array with window handles
@@ -1220,7 +1243,12 @@ __inline VOID ProcessColumnClick(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST NMLIS
     HWND hwndHeader;
     HDITEM hditem;
 
-    if(pnmlistview->iSubItem==0) {
+    hwndHeader = ListView_GetHeader(arrHwnd[ID_LISTVIEW]);
+    if(pnmlistview->iSubItem == Header_GetItemCount(hwndHeader) - 1) {
+		// size column
+		(*pdwSortStatus) = ((*pdwSortStatus) == SORT_FLAG_ASCENDING) ? SORT_FLAG_DESCENDING : SORT_FLAG_ASCENDING;
+		ListView_SortItems(arrHwnd[ID_LISTVIEW], CompareBySize, *pdwSortStatus == SORT_FLAG_ASCENDING);
+    } else if(pnmlistview->iSubItem==0) {
 		if( ((*pdwSortStatus) & SORT_FLAG_FILENAME) && ((*pdwSortStatus) & SORT_FLAG_ASCENDING ) )
 		    (*pdwSortStatus) = SORT_FLAG_FILENAME | SORT_FLAG_DESCENDING;
 	    else
@@ -1502,6 +1530,10 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 	// Info text column:
 	ListView_SetColumnWidth(arrHwnd[ID_LISTVIEW], iCurrentSubItem, lACW * 17);
 	iCurrentWidthUsed += lACW * 17;
+
+	// Size column (displayed left of the file name):
+	ListView_SetColumnWidth(arrHwnd[ID_LISTVIEW], iCurrentSubItem + 1, g_program_options.bShowSizeColumn ? lACW * 13 : 0);
+	iCurrentWidthUsed += g_program_options.bShowSizeColumn ? lACW * 13 : 0;
 
 	ListView_SetColumnWidth(arrHwnd[ID_LISTVIEW], 0, wWidth - iCurrentWidthUsed - GetSystemMetrics(SM_CXVSCROLL) - lACW * 4);
 	return;

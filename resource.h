@@ -40,6 +40,7 @@
 #define IDC_CHECK_PROBLEMS_ON_TOP       1100
 #define IDC_CHECK_LARGE_MARK            1101
 #define IDC_CHECK_SMALL_MARK            1102
+#define IDC_CHECK_SIZE_COLUMN           1103
 #define IDC_RADIO_ONE_PER_FILE          1040
 #define IDC_CHECK_HIDE_VERIFIED         1040
 #define IDC_RADIO_ONE_PER_DIR           1041

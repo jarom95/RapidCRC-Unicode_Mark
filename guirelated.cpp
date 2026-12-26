@@ -1028,7 +1028,7 @@ VOID UpdateListViewColumns(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST LONG lACW)
 {
 	RECT rect;
 
-    for(int i=NUM_HASH_TYPES + 1;i>0;i--) {
+    for(int i=NUM_HASH_TYPES + 2;i>0;i--) {
         ListView_DeleteColumn(arrHwnd[ID_LISTVIEW], i);
     }
 
@@ -1084,6 +1084,21 @@ BOOL SetSubItemColumns(CONST HWND hWndListView)
 
 	if( ListView_InsertColumn(hWndListView, lvcolumn.iSubItem, & lvcolumn) == -1)
 		return FALSE;
+
+	// The size column has the last index, so the other indices stay as they were,
+	// but it is displayed first, to the left of the file name.
+	iCurrentSubItem++;
+	lvcolumn.fmt = LVCFMT_RIGHT;
+	lvcolumn.pszText = TEXT("Size");
+	lvcolumn.iSubItem = iCurrentSubItem;
+	if( ListView_InsertColumn(hWndListView, lvcolumn.iSubItem, & lvcolumn) == -1)
+		return FALSE;
+
+	int order[NUM_HASH_TYPES + 3];
+	order[0] = iCurrentSubItem;
+	for(int i=0;i<iCurrentSubItem;i++)
+		order[i+1] = i;
+	ListView_SetColumnOrderArray(hWndListView, iCurrentSubItem + 1, order);
 
 	return TRUE;
 }
@@ -1417,6 +1432,7 @@ VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST P
 	CheckDlgButton(hDlg, IDC_ALLOW_CRC_ANYWHERE, pprogram_options->bAllowCrcAnywhere ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_INCLUDE_COMMENTS, pprogram_options->bIncludeFileComments ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_PROBLEMS_ON_TOP, pprogram_options->bProblemFilesOnTop ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hDlg, IDC_CHECK_SIZE_COLUMN, pprogram_options->bShowSizeColumn ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_LARGE_MARK, pprogram_options->bShowLargeMark ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_SMALL_MARK, pprogram_options->bShowSmallMark ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_HIDE_VERIFIED, pprogram_options->bHideVerified ? BST_CHECKED : BST_UNCHECKED);
