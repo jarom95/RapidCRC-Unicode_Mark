@@ -53,6 +53,26 @@ Notes:
 *****************************************************************************/
 static VOID DrawResultIcon(CONST LPDRAWITEMSTRUCT pDraw);
 
+// StrFormatByteSize uses the Windows language, but the rest of the program is English
+static VOID FormatFileSize(QWORD qwSize, TCHAR *szSize, size_t cchSize)
+{
+    static const TCHAR *units[] = { TEXT("KB"), TEXT("MB"), TEXT("GB"), TEXT("TB"), TEXT("PB") };
+
+    if(qwSize < 1024) {
+        StringCchPrintf(szSize, cchSize, TEXT("%u bytes"), (UINT)qwSize);
+        return;
+    }
+    double value = qwSize / 1024.0;
+    int unit = 0;
+    while(value >= 999.5 && unit < 4) {
+        value /= 1024.0;
+        unit++;
+    }
+    // three significant digits
+    CONST TCHAR *format = value < 9.995 ? TEXT("%.2f %s") : (value < 99.95 ? TEXT("%.1f %s") : TEXT("%.0f %s"));
+    StringCchPrintf(szSize, cchSize, format, value, units[unit]);
+}
+
 LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	static HWND arrHwnd[ID_NUM_WINDOWS];
@@ -1196,7 +1216,7 @@ __inline VOID ProcessTextQuery(NMLVDISPINFO * pnmlvdispinfo)
 			szSize[0] = 0;
 			// stays empty for files that could not be found or opened
 			if(pFileinfo->dwError == NOERROR || pFileinfo->qwFilesize > 0)
-				StrFormatByteSizeW(pFileinfo->qwFilesize, szSize, 32);
+				FormatFileSize(pFileinfo->qwFilesize, szSize, 32);
 			pnmlvdispinfo->item.pszText = szSize;
 		} else if(pnmlvdispinfo->item.iSubItem==0) {
             pnmlvdispinfo->item.pszText = (LPTSTR)pFileinfo->szFilenameShort;

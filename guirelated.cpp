@@ -1313,7 +1313,8 @@ COLORREF GetResultIconColor()
 }
 
 // red cross:    at least one checksum does not match
-// yellow cross: at least one file is missing (or could not be checked)
+// yellow cross: at least one file is missing (or could not be checked),
+//               or the check was stopped before the end
 // green check:  the whole list was checked and every file is OK
 static VOID UpdateResultIcon(CONST HWND hIcon)
 {
@@ -1328,7 +1329,12 @@ static VOID UpdateResultIcon(CONST HWND hIcon)
 			clrResultIcon = clrResultMissing;
 			szGlyph = TEXT("\x2718");
 		}
-		else if(!SyncQueue.bStopped && SyncQueue.dwCountOK > 0 && SyncQueue.dwCountOK == SyncQueue.dwCountTotal) {
+		else if(SyncQueue.bStopped) {
+			// no problem so far, but the check was not finished
+			clrResultIcon = clrResultMissing;
+			szGlyph = TEXT("\x2718");
+		}
+		else if(SyncQueue.dwCountOK > 0 && SyncQueue.dwCountOK == SyncQueue.dwCountTotal) {
 			clrResultIcon = clrResultOk;
 			szGlyph = TEXT("\x2714");
 		}

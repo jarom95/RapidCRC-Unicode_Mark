@@ -972,7 +972,7 @@ void PROGRAM_OPTIONS_FILE::SetDefaults()
 	bDisplayEd2kInListView = -1;
 	bOwnChecksumFile = FALSE;
 	bSortList = FALSE;
-	bAutoScrollListView = FALSE;
+	bAutoScrollListView = TRUE;
 	bWinsfvComp = TRUE;
 	uiPriority = PRIORITY_NORMAL;
 	bDisplayMd5InListView = -1;
