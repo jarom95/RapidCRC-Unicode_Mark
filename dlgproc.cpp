@@ -159,7 +159,9 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 				ProcessTextQuery((NMLVDISPINFO *) lParam);
 				return 0;
 			case LVN_COLUMNCLICK:
-				ProcessColumnClick(arrHwnd, (NMLISTVIEW *) lParam, & dwSortStatus);			
+				// the hashes are still being written while a run with a full list is going
+				if(!g_program_options.bShowAllAtStart || SyncQueue.bThreadDone)
+				    ProcessColumnClick(arrHwnd, (NMLISTVIEW *) lParam, & dwSortStatus);			
 				return 0;
 			case LVN_ITEMCHANGED:
 				if((((NMLISTVIEW *)lParam)->uChanged & LVIF_STATE) && (((NMLISTVIEW *)lParam)->uNewState & LVIS_SELECTED))
@@ -179,7 +181,8 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 					return 0;
 				break;
 			case LVN_INSERTITEM:
-				if(g_program_options.bAutoScrollListView)
+				// with a full list the scrolling follows the results instead
+				if(g_program_options.bAutoScrollListView && (!g_program_options.bShowAllAtStart || SyncQueue.bThreadDone))
 					ListView_EnsureVisible(arrHwnd[ID_LISTVIEW],((LPNMLISTVIEW)lParam)->iItem,FALSE);
 				return 0;
 			}
@@ -750,6 +753,12 @@ INT_PTR CALLBACK DlgProcOptions(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
 				return TRUE;
 			}
 			break;
+        case IDC_CHECK_SHOW_ALL:
+            if(HIWORD(wParam) == BN_CLICKED){
+				program_options_temp.bShowAllAtStart = (IsDlgButtonChecked(hDlg, IDC_CHECK_SHOW_ALL) == BST_CHECKED);
+				return TRUE;
+			}
+			break;
         case IDC_CHECK_SIZE_COLUMN:
             if(HIWORD(wParam) == BN_CLICKED){
 				program_options_temp.bShowSizeColumn = (IsDlgButtonChecked(hDlg, IDC_CHECK_SIZE_COLUMN) == BST_CHECKED);
@@ -1177,7 +1186,12 @@ __inline VOID ProcessTextQuery(NMLVDISPINFO * pnmlvdispinfo)
 		if(md5Num) md5Num+=crcNum;*/
 
 		// the last column is the file size
-		if(pnmlvdispinfo->item.iSubItem == Header_GetItemCount(ListView_GetHeader(pnmlvdispinfo->hdr.hwndFrom)) - 1) {
+		if(pFileinfo->bPending && pnmlvdispinfo->item.iSubItem != 0
+			&& pnmlvdispinfo->item.iSubItem != Header_GetItemCount(ListView_GetHeader(pnmlvdispinfo->hdr.hwndFrom)) - 1) {
+			// no results yet: only the Info column, the one before Size, says something
+			bool bInfo = pnmlvdispinfo->item.iSubItem == Header_GetItemCount(ListView_GetHeader(pnmlvdispinfo->hdr.hwndFrom)) - 2;
+			pnmlvdispinfo->item.pszText = bInfo ? (LPTSTR)TEXT("Waiting") : (LPTSTR)TEXT("");
+		} else if(pnmlvdispinfo->item.iSubItem == Header_GetItemCount(ListView_GetHeader(pnmlvdispinfo->hdr.hwndFrom)) - 1) {
 			static TCHAR szSize[32];
 			szSize[0] = 0;
 			// stays empty for files that could not be found or opened
@@ -1379,7 +1393,8 @@ __declspec(deprecated) __inline BOOL ProcessKeyPressedInList(CONST HWND arrHwnd[
 		{
 			list<FILEINFO*> finalList;
 			UINT uiSelected = ListView_GetSelectedCount(arrHwnd[ID_LISTVIEW]);
-			if (uiSelected) // do nothing if no item is selected
+			// removing rows during a run would pull files away from under the calculation
+			if (uiSelected && SyncQueue.bThreadDone) // do nothing if no item is selected
 			{
 				FillFinalList(arrHwnd[ID_LISTVIEW], &finalList, uiSelected);
 				RemoveItems(arrHwnd, &finalList);
@@ -1532,8 +1547,8 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 	iCurrentWidthUsed += lACW * 17;
 
 	// Size column (displayed left of the file name):
-	ListView_SetColumnWidth(arrHwnd[ID_LISTVIEW], iCurrentSubItem + 1, g_program_options.bShowSizeColumn ? lACW * 13 : 0);
-	iCurrentWidthUsed += g_program_options.bShowSizeColumn ? lACW * 13 : 0;
+	ListView_SetColumnWidth(arrHwnd[ID_LISTVIEW], iCurrentSubItem + 1, g_program_options.bShowSizeColumn ? lACW * 11 : 0);
+	iCurrentWidthUsed += g_program_options.bShowSizeColumn ? lACW * 11 : 0;
 
 	ListView_SetColumnWidth(arrHwnd[ID_LISTVIEW], 0, wWidth - iCurrentWidthUsed - GetSystemMetrics(SM_CXVSCROLL) - lACW * 4);
 	return;

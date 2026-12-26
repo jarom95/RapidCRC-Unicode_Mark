@@ -347,6 +347,7 @@ typedef struct _FILEINFO {
         _hashInfo() { ZeroMemory(&r,sizeof(r)); ZeroMemory(&f,sizeof(f)); dwFound = 0; };
     } hashInfo_t;
     map<int, hashInfo_t> hashInfo;
+    BOOL    bPending = FALSE;	// listed, but not checked yet
 } FILEINFO;
 
 typedef struct _lFILEINFO {
@@ -481,6 +482,7 @@ struct PROGRAM_OPTIONS_FILE {
     BOOL            bShowLargeMark;
     BOOL            bShowSmallMark;
     BOOL            bShowSizeColumn;
+    BOOL            bShowAllAtStart;
     void            SetDefaults();
     PROGRAM_OPTIONS_FILE& operator=(const PROGRAM_OPTIONS& other);
 };
@@ -525,6 +527,7 @@ struct PROGRAM_OPTIONS {
     BOOL            bShowLargeMark;
     BOOL            bShowSmallMark;
     BOOL            bShowSizeColumn;
+    BOOL            bShowAllAtStart;
     PROGRAM_OPTIONS& operator=(const PROGRAM_OPTIONS_FILE& other);
 };
 
@@ -612,6 +615,9 @@ VOID CreateResultOverlay(CONST HWND hMainWnd);
 VOID UpdateResultOverlay(CONST HWND hMainWnd);
 VOID HideResultOverlay(CONST HWND hMainWnd);
 VOID ScrollToFirstProblem(CONST HWND hListView);
+VOID InsertPendingItems(CONST HWND hListView, lFILEINFO *fileList);
+VOID UpdateProcessedItem(CONST HWND hListView, FILEINFO *pFileinfo, lFILEINFO *fileList);
+VOID RemovePendingItem(CONST HWND hListView, CONST FILEINFO *pFileinfo);
 VOID MoveProblemFilesToTop(CONST HWND hListView);
 DWORD ShowErrorMsg ( CONST HWND hWndMain, CONST DWORD dwError );
 VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST PROGRAM_OPTIONS * pProgram_options);

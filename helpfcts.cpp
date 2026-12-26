@@ -1045,6 +1045,7 @@ void PROGRAM_OPTIONS_FILE::SetDefaults()
     bShowLargeMark = TRUE;
     bShowSmallMark = TRUE;
     bShowSizeColumn = TRUE;
+    bShowAllAtStart = TRUE;
 
     uiHashButtons[0] = HASH_TYPE_CRC32;
     uiHashButtons[1] = HASH_TYPE_MD5;
@@ -1136,6 +1137,7 @@ PROGRAM_OPTIONS_FILE& PROGRAM_OPTIONS_FILE::operator=(const PROGRAM_OPTIONS& oth
     bShowLargeMark = other.bShowLargeMark;
     bShowSmallMark = other.bShowSmallMark;
     bShowSizeColumn = other.bShowSizeColumn;
+    bShowAllAtStart = other.bShowAllAtStart;
 
     return *this;
 }
@@ -1157,6 +1159,7 @@ PROGRAM_OPTIONS& PROGRAM_OPTIONS::operator=(const PROGRAM_OPTIONS_FILE& other)
     bShowLargeMark = other.bShowLargeMark;
     bShowSmallMark = other.bShowSmallMark;
     bShowSizeColumn = other.bShowSizeColumn;
+    bShowAllAtStart = other.bShowAllAtStart;
     StringCchCopy(szFilenamePattern, MAX_PATH, other.szFilenamePattern);
 	bSortList = other.bSortList;
     bWinsfvComp = other.bWinsfvComp;

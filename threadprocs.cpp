@@ -166,6 +166,10 @@ UINT __stdcall ThreadProc_Calc(VOID * pParam)
             ListView_DeleteAllItems(arrHwnd[ID_LISTVIEW]);
         }
 
+		CONST BOOL bShowAll = g_program_options.bShowAllAtStart;
+		if(bShowAll)
+			InsertPendingItems(arrHwnd[ID_LISTVIEW],fileList);
+
 		for(list<FILEINFO>::iterator it=fileList->fInfos.begin();it!=fileList->fInfos.end();it++)
 		{
 			pthread_params_calc->pFileinfo_cur = &(*it);
@@ -268,7 +272,10 @@ UINT __stdcall ThreadProc_Calc(VOID * pParam)
             if(bFileDone) {
 			    SetFileInfoStrings(&curFileInfo,fileList);
 
-                if(!g_program_options.bHideVerified || curFileInfo.status != STATUS_OK) {
+                curFileInfo.bPending = FALSE;
+                if(bShowAll) {
+                    UpdateProcessedItem(arrHwnd[ID_LISTVIEW], &curFileInfo,fileList);
+                } else if(!g_program_options.bHideVerified || curFileInfo.status != STATUS_OK) {
 			        InsertItemIntoList(arrHwnd[ID_LISTVIEW], &curFileInfo,fileList);
                 }
 
@@ -285,6 +292,10 @@ UINT __stdcall ThreadProc_Calc(VOID * pParam)
                 if(bFileDone)
                     it++;
                 size_t size_before = fileList->fInfos.size();
+                if(bShowAll) {
+                    for(list<FILEINFO>::iterator rest=it;rest!=fileList->fInfos.end();rest++)
+                        RemovePendingItem(arrHwnd[ID_LISTVIEW], &(*rest));
+                }
                 fileList->fInfos.erase(it, fileList->fInfos.end());
                 SyncQueue.getDoneList();
                 SyncQueue.dwCountTotal -= (DWORD)(size_before - fileList->fInfos.size());

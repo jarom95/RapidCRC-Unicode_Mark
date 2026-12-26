@@ -569,6 +569,8 @@ void ListViewPopup(CONST HWND arrHwnd[ID_NUM_WINDOWS],HMENU popup,int x,int y, S
 	uiSelected = ListView_GetSelectedCount(arrHwnd[ID_LISTVIEW]);
 
 	FillFinalList(arrHwnd[ID_LISTVIEW],&finalList,uiSelected);
+	// nothing can be copied from files that are still being checked
+	finalList.remove_if([](FILEINFO *p) { return p->bPending != FALSE; });
 
 	for(list<FILEINFO*>::iterator it=finalList.begin();it!=finalList.end();it++) {
         for(int i=0;i<NUM_HASH_TYPES;i++)
@@ -816,7 +818,7 @@ BOOL InsertItemIntoList(CONST HWND hListView, FILEINFO * pFileinfo,lFILEINFO *fi
 	INT iImageIndex;
 	LVITEM lvI;
 
-    iImageIndex = pFileinfo->status;
+    iImageIndex = pFileinfo->bPending ? I_IMAGENONE : pFileinfo->status;
 
 	lvI.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_PARAM | LVIF_STATE;
 	lvI.state = 0;
@@ -957,6 +959,66 @@ static int CALLBACK CompareProblemsFirst(LPARAM iItem1, LPARAM iItem2, LPARAM lP
 VOID MoveProblemFilesToTop(CONST HWND hListView)
 {
 	ListView_SortItemsEx(hListView, CompareProblemsFirst, (LPARAM)hListView);
+}
+
+// lists all files of a job before they are checked
+VOID InsertPendingItems(CONST HWND hListView, lFILEINFO *fileList)
+{
+	SendMessage(hListView, WM_SETREDRAW, FALSE, 0);
+	for(list<FILEINFO>::iterator it=fileList->fInfos.begin();it!=fileList->fInfos.end();it++) {
+		it->parentList = fileList;
+		if(it->dwError == NOERROR)
+			it->bPending = TRUE;
+		else {
+			// missing files and the like are final already
+			it->status = InfoToIntValue(&(*it));
+			SetFileInfoStrings(&(*it), fileList);
+		}
+		InsertItemIntoList(hListView, &(*it), fileList);
+	}
+	SendMessage(hListView, WM_SETREDRAW, TRUE, 0);
+	InvalidateRect(hListView, NULL, TRUE);
+}
+
+static int FindListItem(CONST HWND hListView, CONST FILEINFO *pFileinfo)
+{
+	LVFINDINFO find = {0};
+	find.flags = LVFI_PARAM;
+	find.lParam = (LPARAM)pFileinfo;
+	return ListView_FindItem(hListView, -1, &find);
+}
+
+// gives a listed file its result
+VOID UpdateProcessedItem(CONST HWND hListView, FILEINFO *pFileinfo, lFILEINFO *fileList)
+{
+	int iItem = FindListItem(hListView, pFileinfo);
+
+	if(g_program_options.bHideVerified && pFileinfo->status == STATUS_OK) {
+		if(iItem >= 0)
+			ListView_DeleteItem(hListView, iItem);
+		return;
+	}
+	if(iItem < 0) {
+		InsertItemIntoList(hListView, pFileinfo, fileList);
+		return;
+	}
+
+	LVITEM lvitem = {0};
+	lvitem.mask = LVIF_IMAGE;
+	lvitem.iItem = iItem;
+	lvitem.iImage = pFileinfo->status;
+	ListView_SetItem(hListView, &lvitem);
+	ListView_RedrawItems(hListView, iItem, iItem);
+
+	if(g_program_options.bAutoScrollListView)
+		ListView_EnsureVisible(hListView, iItem, FALSE);
+}
+
+VOID RemovePendingItem(CONST HWND hListView, CONST FILEINFO *pFileinfo)
+{
+	int iItem = FindListItem(hListView, pFileinfo);
+	if(iItem >= 0)
+		ListView_DeleteItem(hListView, iItem);
 }
 
 // scrolls the list so that the first file with a problem is at the top of the visible area
@@ -1125,6 +1187,9 @@ BOOL ShowResult(CONST HWND arrHwnd[ID_NUM_WINDOWS], FILEINFO * pFileinfo, SHOWRE
 	TCHAR szTemp2[MAX_RESULT_LINE];
 	TCHAR szFormatString[MAX_RESULT_LINE];
 	DOUBLE fSize;
+
+	if(pFileinfo && pFileinfo->bPending)
+		pFileinfo = NULL;
 
     for(int i=0;i<NUM_HASH_TYPES;i++) {
         pshowresult_params->bHashIsWrong[i] = FALSE;
@@ -1432,6 +1497,7 @@ VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST P
 	CheckDlgButton(hDlg, IDC_ALLOW_CRC_ANYWHERE, pprogram_options->bAllowCrcAnywhere ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_INCLUDE_COMMENTS, pprogram_options->bIncludeFileComments ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_PROBLEMS_ON_TOP, pprogram_options->bProblemFilesOnTop ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hDlg, IDC_CHECK_SHOW_ALL, pprogram_options->bShowAllAtStart ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_SIZE_COLUMN, pprogram_options->bShowSizeColumn ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_LARGE_MARK, pprogram_options->bShowLargeMark ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_SMALL_MARK, pprogram_options->bShowSmallMark ? BST_CHECKED : BST_UNCHECKED);
