@@ -201,6 +201,7 @@ PCHAR* CommandLineToArgvA(PCHAR CmdLine, int* _argc);
 #define ID_STATIC_PRIORITY			23
 #define ID_PROGRESS_FILE			24
 #define ID_PROGRESS_GLOBAL			25
+#define ID_STATIC_RESULT_ICON		26
 
 #define NUM_CUSTOMIZABLE_BUTTONS    2
 
@@ -596,6 +597,7 @@ VOID UpdateListViewColumns(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST LONG lACW);
 BOOL SetSubItemColumns(CONST HWND hWndListView);
 BOOL ShowResult(CONST HWND arrHwnd[ID_NUM_WINDOWS], FILEINFO * pFileinfo, SHOWRESULT_PARAMS * pshowresult_params);
 VOID DisplayStatusOverview(CONST HWND hEditStatus);
+COLORREF GetResultIconColor();
 DWORD ShowErrorMsg ( CONST HWND hWndMain, CONST DWORD dwError );
 VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST PROGRAM_OPTIONS * pProgram_options);
 VOID EnableWindowsForThread(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST BOOL bStatus);

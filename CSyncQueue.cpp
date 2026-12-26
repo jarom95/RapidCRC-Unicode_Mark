@@ -7,6 +7,7 @@ CSyncQueue::CSyncQueue()
 	qwQueueFilesizeSum = 0;
 	qwNewFileAcc = 0;
 	bThreadDone = true;
+	bStopped = false;
 	bThreadSuspended = false;
     dwCountOK = dwCountNotOK = dwCountNoCrcFound = dwCountNotFound = dwCountErrors = dwCountTotal = dwCountDone = 0;
 }
@@ -90,6 +91,7 @@ void CSyncQueue::clearList()
 		delete (*it);
 	doneList.clear();
     dwCountOK = dwCountNotOK = dwCountNoCrcFound = dwCountNotFound = dwCountErrors = dwCountTotal = dwCountDone = 0;
+	bStopped = false;
 	LeaveCriticalSection(&this->cSection);
 }
 
