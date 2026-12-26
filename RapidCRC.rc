@@ -71,6 +71,7 @@ BEGIN
     CONTROL         "Hashtype from filename",IDC_CHECK_HASHTYPE_FROM_FILENAME,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,115,114,100,10
     CONTROL         "Hide Verified Items",IDC_CHECK_HIDE_VERIFIED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,115,125,100,10
+    CONTROL         "Problem files on top",IDC_CHECK_PROBLEMS_ON_TOP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,115,158,100,10
     CONTROL         "New window from explorer",IDC_ALWAYS_USE_NEW_WINDOW,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,115,136,100,10
     CONTROL         "Create WinSFV-compatible SFV files",IDC_CHECK_WINSFV_COMP,

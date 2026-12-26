@@ -475,6 +475,7 @@ struct PROGRAM_OPTIONS_FILE {
     UINT			uiCreateFileModeXxh3;
     TCHAR			szFilenameXxh3[MAX_PATH];
     BOOL            bSaveAbsolutePathsXxh3;
+    BOOL            bProblemFilesOnTop;		// new fields go at the end: the struct is the file format
     void            SetDefaults();
     PROGRAM_OPTIONS_FILE& operator=(const PROGRAM_OPTIONS& other);
 };
@@ -515,6 +516,7 @@ struct PROGRAM_OPTIONS {
 	BOOL			bUseUnbufferedReads;
 	BOOL			bCloseAfterActionFromShellExt;
     UINT            uiHashButtons[NUM_CUSTOMIZABLE_BUTTONS];
+    BOOL            bProblemFilesOnTop;
     PROGRAM_OPTIONS& operator=(const PROGRAM_OPTIONS_FILE& other);
 };
 
@@ -598,6 +600,8 @@ BOOL SetSubItemColumns(CONST HWND hWndListView);
 BOOL ShowResult(CONST HWND arrHwnd[ID_NUM_WINDOWS], FILEINFO * pFileinfo, SHOWRESULT_PARAMS * pshowresult_params);
 VOID DisplayStatusOverview(CONST HWND hEditStatus);
 COLORREF GetResultIconColor();
+VOID ScrollToFirstProblem(CONST HWND hListView);
+VOID MoveProblemFilesToTop(CONST HWND hListView);
 DWORD ShowErrorMsg ( CONST HWND hWndMain, CONST DWORD dwError );
 VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST PROGRAM_OPTIONS * pProgram_options);
 VOID EnableWindowsForThread(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST BOOL bStatus);

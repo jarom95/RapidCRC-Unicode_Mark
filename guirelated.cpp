@@ -822,6 +822,58 @@ BOOL InsertItemIntoList(CONST HWND hListView, FILEINFO * pFileinfo,lFILEINFO *fi
 	return TRUE;
 }
 
+// mismatched, missing or unreadable
+static bool IsProblemItem(CONST HWND hListView, CONST int iItem)
+{
+	LVITEM lvitem = {0};
+	lvitem.mask = LVIF_PARAM;
+	lvitem.iItem = iItem;
+	if(!ListView_GetItem(hListView, &lvitem))
+		return false;
+	DWORD status = ((FILEINFO *)lvitem.lParam)->status;
+	return status == STATUS_NOT_OK || status == STATUS_ERROR;
+}
+
+static int CALLBACK CompareProblemsFirst(LPARAM iItem1, LPARAM iItem2, LPARAM lParamList)
+{
+	bool bProblem1 = IsProblemItem((HWND)lParamList, (int)iItem1);
+	bool bProblem2 = IsProblemItem((HWND)lParamList, (int)iItem2);
+
+	if(bProblem1 != bProblem2)
+		return bProblem1 ? -1 : 1;
+	// same kind: keep the order in which they were in the list
+	return (int)(iItem1 - iItem2);
+}
+
+VOID MoveProblemFilesToTop(CONST HWND hListView)
+{
+	ListView_SortItemsEx(hListView, CompareProblemsFirst, (LPARAM)hListView);
+}
+
+// scrolls the list so that the first file with a problem is at the top of the visible area
+VOID ScrollToFirstProblem(CONST HWND hListView)
+{
+	RECT rcItem, rcHeader = {0};
+	LONG firstTop = 0;
+	bool bFound = false;
+
+	for(int i = 0; i < ListView_GetItemCount(hListView); i++) {
+		if(!IsProblemItem(hListView, i))
+			continue;
+		// compare positions, not indices: with groups the display order differs
+		if(ListView_GetItemRect(hListView, i, &rcItem, LVIR_BOUNDS) && (!bFound || rcItem.top < firstTop)) {
+			firstTop = rcItem.top;
+			bFound = true;
+		}
+	}
+
+	if(!bFound)
+		return;
+
+	GetWindowRect(ListView_GetHeader(hListView), &rcHeader);
+	ListView_Scroll(hListView, 0, firstTop - (rcHeader.bottom - rcHeader.top));
+}
+
 /*****************************************************************************
 VOID UpdateListViewStatusIcons(CONST HWND hListView)
 	hListView		: (IN) handle to listview
@@ -1101,6 +1153,24 @@ static VOID UpdateResultIcon(CONST HWND hIcon)
 
 	SetWindowText(hIcon, szGlyph);
 	InvalidateRect(hIcon, NULL, TRUE);
+
+	// give the progress bars the same color as the mark
+	WPARAM barState = PBST_NORMAL;		// green
+	if(szGlyph[0] != 0 && clrResultIcon == clrResultBad)
+		barState = PBST_ERROR;			// red
+	else if(szGlyph[0] != 0 && clrResultIcon == clrResultMissing)
+		barState = PBST_PAUSED;			// yellow
+
+	CONST int barIds[] = { ID_PROGRESS_FILE, ID_PROGRESS_GLOBAL };
+	for(int i = 0; i < 2; i++) {
+		HWND hBar = GetDlgItem(GetParent(hIcon), barIds[i]);
+		// a red or yellow bar stops animating, so make sure it is completely filled first
+		if(barState != PBST_NORMAL && SendMessage(hBar, PBM_GETPOS, 0, 0) == 100) {
+			SendMessage(hBar, PBM_SETPOS, 99, 0);
+			SendMessage(hBar, PBM_SETPOS, 100, 0);
+		}
+		SendMessage(hBar, PBM_SETSTATE, barState, 0);
+	}
 }
 
 /*****************************************************************************
@@ -1238,6 +1308,7 @@ VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST P
     CheckDlgButton(hDlg, IDC_CHECK_HASHTYPE_FROM_FILENAME, pprogram_options->bHashtypeFromFilename ? BST_CHECKED : BST_UNCHECKED);
 	CheckDlgButton(hDlg, IDC_ALLOW_CRC_ANYWHERE, pprogram_options->bAllowCrcAnywhere ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_INCLUDE_COMMENTS, pprogram_options->bIncludeFileComments ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hDlg, IDC_CHECK_PROBLEMS_ON_TOP, pprogram_options->bProblemFilesOnTop ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_HIDE_VERIFIED, pprogram_options->bHideVerified ? BST_CHECKED : BST_UNCHECKED);
 
     CheckDlgButton(hDlg, IDC_RADIO_HEX_DEFAULT, pprogram_options->iHexFormat == DEFAULT ? BST_CHECKED : BST_UNCHECKED);

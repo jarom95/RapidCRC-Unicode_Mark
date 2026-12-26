@@ -272,6 +272,10 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 
 		DisplayStatusOverview(arrHwnd[ID_EDIT_STATUS]);
 
+		if(g_program_options.bProblemFilesOnTop)
+			MoveProblemFilesToTop(arrHwnd[ID_LISTVIEW]);
+		ScrollToFirstProblem(arrHwnd[ID_LISTVIEW]);
+
 		if (g_pstatus.bStartedWithClosableShellExtAction &&
 			g_program_options.bCloseAfterActionFromShellExt &&
 			SyncQueue.dwCountErrors == 0)
@@ -720,6 +724,12 @@ INT_PTR CALLBACK DlgProcOptions(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
 			if(HIWORD(wParam) == BN_CLICKED){
                 unsigned int offset = LOWORD(wParam) - IDC_CHECK_DISPLAY_CRC_IN_LIST;
                 program_options_temp.bDisplayInListView[offset] = (IsDlgButtonChecked(hDlg, LOWORD(wParam)) == BST_CHECKED);
+				return TRUE;
+			}
+			break;
+        case IDC_CHECK_PROBLEMS_ON_TOP:
+            if(HIWORD(wParam) == BN_CLICKED){
+				program_options_temp.bProblemFilesOnTop = (IsDlgButtonChecked(hDlg, IDC_CHECK_PROBLEMS_ON_TOP) == BST_CHECKED);
 				return TRUE;
 			}
 			break;
