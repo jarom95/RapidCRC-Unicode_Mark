@@ -177,6 +177,10 @@ UINT __stdcall ThreadProc_Calc(VOID * pParam)
 			
 			FILEINFO& curFileInfo = (*it);
 
+			// follow the file being checked, not the one just finished
+			if(bShowAll && g_program_options.bAutoScrollListView)
+				ScrollToCurrentItem(arrHwnd[ID_LISTVIEW], &curFileInfo);
+
             bFileDone = TRUE; // assume done until we successfully opened the file
 
 			if ( (curFileInfo.dwError == NO_ERROR) && cEvtReadyHandles > 0)

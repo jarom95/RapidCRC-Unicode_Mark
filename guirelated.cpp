@@ -1009,9 +1009,33 @@ VOID UpdateProcessedItem(CONST HWND hListView, FILEINFO *pFileinfo, lFILEINFO *f
 	lvitem.iImage = pFileinfo->status;
 	ListView_SetItem(hListView, &lvitem);
 	ListView_RedrawItems(hListView, iItem, iItem);
+}
 
-	if(g_program_options.bAutoScrollListView)
-		ListView_EnsureVisible(hListView, iItem, FALSE);
+// keeps the file that is about to be checked completely visible, with two rows of room below it
+VOID ScrollToCurrentItem(CONST HWND hListView, CONST FILEINFO *pFileinfo)
+{
+	int iItem = FindListItem(hListView, pFileinfo);
+	RECT rcItem, rcClient, rcHeader = {0};
+	if(iItem < 0 || !ListView_GetItemRect(hListView, iItem, &rcItem, LVIR_BOUNDS))
+		return;
+
+	GetClientRect(hListView, &rcClient);
+	GetWindowRect(ListView_GetHeader(hListView), &rcHeader);
+	LONG top = rcHeader.bottom - rcHeader.top;
+	LONG row = rcItem.bottom - rcItem.top;
+	if(row <= 0)
+		return;
+
+	LONG dy = 0;
+	if(rcItem.top < top)
+		dy = rcItem.top - top;
+	else if(rcItem.bottom + 2 * row > rcClient.bottom) {
+		// whole rows, rounded up, but never so far that the file leaves at the top
+		dy = ((rcItem.bottom + 2 * row - rcClient.bottom + row - 1) / row) * row;
+		dy = min(dy, rcItem.top - top);
+	}
+	if(dy != 0)
+		ListView_Scroll(hListView, 0, dy);
 }
 
 VOID RemovePendingItem(CONST HWND hListView, CONST FILEINFO *pFileinfo)

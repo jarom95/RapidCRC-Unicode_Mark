@@ -617,6 +617,7 @@ VOID HideResultOverlay(CONST HWND hMainWnd);
 VOID ScrollToFirstProblem(CONST HWND hListView);
 VOID InsertPendingItems(CONST HWND hListView, lFILEINFO *fileList);
 VOID UpdateProcessedItem(CONST HWND hListView, FILEINFO *pFileinfo, lFILEINFO *fileList);
+VOID ScrollToCurrentItem(CONST HWND hListView, CONST FILEINFO *pFileinfo);
 VOID RemovePendingItem(CONST HWND hListView, CONST FILEINFO *pFileinfo);
 VOID MoveProblemFilesToTop(CONST HWND hListView);
 DWORD ShowErrorMsg ( CONST HWND hWndMain, CONST DWORD dwError );
