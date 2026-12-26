@@ -873,7 +873,7 @@ static VOID PaintResultOverlay(CONST HWND hMainWnd, CONST TCHAR cGlyph)
 
 	LOGFONT lf = {0};
 	GetObject((HFONT)SendDlgItemMessage(hMainWnd, ID_STATIC_RESULT_ICON, WM_GETFONT, 0, 0), sizeof(lf), &lf);
-	lf.lfHeight = -(min(size.cx, size.cy) * 8 / 10);
+	lf.lfHeight = -(min(size.cx, size.cy) * 92 / 100);	// scales with the list, keeps a margin
 	lf.lfQuality = ANTIALIASED_QUALITY;
 	HFONT hFont = CreateFontIndirect(&lf);
 	HGDIOBJ hOldFont = SelectObject(hDC, hFont);
