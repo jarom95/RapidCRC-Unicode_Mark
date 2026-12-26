@@ -26,6 +26,16 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <windowsx.h>
 #include "CSyncQueue.h"
 
+// colors of the result mark (Results block and file list)
+static CONST COLORREF clrResultOk		= RGB(0x2E, 0x9E, 0x44);
+static CONST COLORREF clrResultMissing	= RGB(0xFF, 0xC1, 0x07);
+static CONST COLORREF clrResultBad		= RGB(0xD3, 0x2F, 0x2F);
+static COLORREF clrResultIcon = clrResultOk;
+
+static HWND hResultOverlay = NULL;		// the big see-through mark over the file list
+static bool bOverlayDismissed = false;	// hidden by the user until the next result
+
+
 /*****************************************************************************
 ATOM RegisterMainWindowClass()
 
@@ -1216,15 +1226,6 @@ BOOL ShowResult(CONST HWND arrHwnd[ID_NUM_WINDOWS], FILEINFO * pFileinfo, SHOWRE
 
 	return TRUE;
 }
-
-// colors of the result mark above the progress bars
-static CONST COLORREF clrResultOk		= RGB(0x2E, 0x9E, 0x44);
-static CONST COLORREF clrResultMissing	= RGB(0xFF, 0xC1, 0x07);
-static CONST COLORREF clrResultBad		= RGB(0xD3, 0x2F, 0x2F);
-static COLORREF clrResultIcon = clrResultOk;
-
-static HWND hResultOverlay = NULL;		// the big see-through mark over the file list
-static bool bOverlayDismissed = false;	// hidden by the user until the next result
 
 COLORREF GetResultIconColor()
 {
