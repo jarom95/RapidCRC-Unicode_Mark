@@ -50,6 +50,8 @@ returns 0 or an error code or DefWindowProc()
 Notes:
 - main window procedure
 *****************************************************************************/
+static VOID DrawResultIcon(CONST LPDRAWITEMSTRUCT pDraw);
+
 LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	static HWND arrHwnd[ID_NUM_WINDOWS];
@@ -183,12 +185,13 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 			break;
 		}
 		break;
-	case WM_CTLCOLORSTATIC:
-        if((HWND)lParam == arrHwnd[ID_STATIC_RESULT_ICON]) {
-            SetTextColor((HDC)wParam, GetResultIconColor());
-            SetBkColor((HDC)wParam, GetSysColor(COLOR_BTNFACE));
-            return (LRESULT)GetSysColorBrush(COLOR_BTNFACE);
+	case WM_DRAWITEM:
+        if(wParam == ID_STATIC_RESULT_ICON) {
+            DrawResultIcon((LPDRAWITEMSTRUCT)lParam);
+            return TRUE;
         }
+        break;
+	case WM_CTLCOLORSTATIC:
         for(int i=0;i<NUM_HASH_TYPES;i++) {
 		    if(showresult_params.bHashIsWrong[i]){
 			    if((HWND)lParam == arrHwnd[ID_EDIT_CRC_VALUE + i]){
@@ -1374,7 +1377,7 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 	MoveWindow(arrHwnd[ID_GROUP_RESULT], lACW * leftMargin, wHeight - lACH * resultGroupY, wWidth - lACW * rightMargin, lACH * resultGroupHeight, FALSE);
 
 	// same center line as the "Open Files" button (wWidth - 8.95 chars), inside the group box frame
-	MoveWindow(arrHwnd[ID_STATIC_RESULT_ICON], wWidth - lACW * 1545/100.0, wHeight - lACH * (resultGroupY - 7/10.0), lACW * 13, lACH * (resultGroupHeight - 9/10.0), FALSE);
+	MoveWindow(arrHwnd[ID_STATIC_RESULT_ICON], wWidth - lACW * 1545/100.0, wHeight - lACH * (resultGroupY - 6/10.0), lACW * 13, lACH * (resultGroupHeight - 7/10.0), FALSE);
 
 	MoveWindow(arrHwnd[ID_STATIC_FILENAME], lACW * labelOffset, wHeight - lACH * (resultGroupY - 15/10.0), lACW * labelWidth, lACH, FALSE);
 	MoveWindow(arrHwnd[ID_EDIT_FILENAME], lACW * editOffset, wHeight - lACH * (resultGroupY - 15/10.0), wWidth - lACW * (editOffset + 17), lACH, FALSE);
@@ -1457,6 +1460,35 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 
 	ListView_SetColumnWidth(arrHwnd[ID_LISTVIEW], 0, wWidth - iCurrentWidthUsed - GetSystemMetrics(SM_CXVSCROLL) - lACW * 4);
 	return;
+}
+
+// Draws the result mark so that the visible shape of the symbol is exactly centered.
+// Centering the text line is not enough: the symbol does not sit in the middle of it.
+static VOID DrawResultIcon(CONST LPDRAWITEMSTRUCT pDraw)
+{
+    HDC hDC = pDraw->hDC;
+    RECT rect = pDraw->rcItem;
+    TCHAR szGlyph[2] = TEXT("");
+
+    FillRect(hDC, &rect, GetSysColorBrush(COLOR_BTNFACE));
+    if(GetWindowText(pDraw->hwndItem, szGlyph, 2) == 0)
+        return;
+
+    HGDIOBJ hOldFont = SelectObject(hDC, (HFONT)SendMessage(pDraw->hwndItem, WM_GETFONT, 0, 0));
+    GLYPHMETRICS gm;
+    CONST MAT2 identity = { {0, 1}, {0, 0}, {0, 0}, {0, 1} };
+
+    if(GetGlyphOutline(hDC, szGlyph[0], GGO_METRICS, &gm, 0, NULL, &identity) != GDI_ERROR) {
+        int x = (rect.left + rect.right - (int)gm.gmBlackBoxX) / 2 - gm.gmptGlyphOrigin.x;
+        int y = (rect.top + rect.bottom - (int)gm.gmBlackBoxY) / 2 + gm.gmptGlyphOrigin.y;
+
+        SetTextAlign(hDC, TA_LEFT | TA_BASELINE);
+        SetBkMode(hDC, TRANSPARENT);
+        SetTextColor(hDC, GetResultIconColor());
+        TextOut(hDC, x, y, szGlyph, 1);
+    }
+
+    SelectObject(hDC, hOldFont);
 }
 
 LRESULT CALLBACK WndProcGroupBox(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)

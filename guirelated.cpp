@@ -205,7 +205,7 @@ VOID CreateAndInitChildWindows(HWND arrHwnd[ID_NUM_WINDOWS], WNDPROC arrOldWndPr
 
 	arrHwnd[ID_BTN_CRC_IN_STREAM]		= CreateWindow(TEXT("BUTTON"), TEXT("CRC into NTFS Stream"), BS_PUSHBUTTON | WS_VISIBLE | WS_CHILD | WS_TABSTOP, 0, 0, 0, 0, hMainWnd, (HMENU)ID_BTN_CRC_IN_STREAM, g_hInstance, NULL);
 
-	arrHwnd[ID_STATIC_RESULT_ICON]		= CreateWindow(TEXT("STATIC"), TEXT(""), SS_CENTER | SS_CENTERIMAGE | WS_VISIBLE | WS_CHILD, 0, 0, 0, 0, hMainWnd, (HMENU)ID_STATIC_RESULT_ICON, g_hInstance, NULL);
+	arrHwnd[ID_STATIC_RESULT_ICON]		= CreateWindow(TEXT("STATIC"), TEXT(""), SS_OWNERDRAW | WS_VISIBLE | WS_CHILD, 0, 0, 0, 0, hMainWnd, (HMENU)ID_STATIC_RESULT_ICON, g_hInstance, NULL);
 
 	// select everywhere the font that is usually used today in all applications
 	for(i=0; i < ID_NUM_WINDOWS; i++)
