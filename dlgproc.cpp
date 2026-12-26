@@ -184,6 +184,11 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 		}
 		break;
 	case WM_CTLCOLORSTATIC:
+        if((HWND)lParam == arrHwnd[ID_STATIC_RESULT_ICON]) {
+            SetTextColor((HDC)wParam, GetResultIconColor());
+            SetBkColor((HDC)wParam, GetSysColor(COLOR_BTNFACE));
+            return (LRESULT)GetSysColorBrush(COLOR_BTNFACE);
+        }
         for(int i=0;i<NUM_HASH_TYPES;i++) {
 		    if(showresult_params.bHashIsWrong[i]){
 			    if((HWND)lParam == arrHwnd[ID_EDIT_CRC_VALUE + i]){
@@ -197,7 +202,7 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 		break;
 	case WM_GETMINMAXINFO:
 		((MINMAXINFO *)lParam)->ptMinTrackSize.x = lAveCharWidth * 120;
-		((MINMAXINFO *)lParam)->ptMinTrackSize.y = lAveCharHeight * 25;
+		((MINMAXINFO *)lParam)->ptMinTrackSize.y = lAveCharHeight * 28;
 		return 0;
 	case WM_SIZE:
 		MoveAndSizeWindows(arrHwnd, LOWORD(lParam), HIWORD(lParam), lAveCharWidth, lAveCharHeight);
@@ -229,6 +234,7 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 		//reset filesize count for current thread run
 		SyncQueue.setFileAccForCalc();
 		SyncQueue.bThreadDone = false;
+        DisplayStatusOverview(arrHwnd[ID_EDIT_STATUS]);
         iTimerCount = 0;
 		hThread = (HANDLE)_beginthreadex(NULL, 0, ThreadProc_Calc, &thread_params_calc, 0, &uiThreadID);
 
@@ -397,6 +403,7 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 			    break;
             case ID_BTN_STOP:
                 if(!SyncQueue.bThreadDone) {
+                    SyncQueue.bStopped = true;
                     thread_params_calc.signalStop = TRUE;
 					// if paused resume, thread will stop
                     if(SyncQueue.bThreadSuspended){
@@ -1357,7 +1364,9 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
             resultGroupHeight += 15/10.0f;
         }
     }
-    float resultGroupY = resultGroupHeight + 515/100.0f;
+    // extra row between the status line and the progress bars for the result mark
+    const float iconRow = 26/10.0f;
+    float resultGroupY = resultGroupHeight + 515/100.0f + iconRow;
 	float actButtonY = resultGroupY + 235/100.0f;
 
 #pragma warning(disable: 4244) //disable float cut-off warnings
@@ -1396,9 +1405,9 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
         }
     }
 
-	MoveWindow(arrHwnd[ID_STATIC_INFO], lACW * labelOffset, wHeight - lACH * (665/100.0f), lACW * labelWidth, lACH, FALSE);
-	MoveWindow(arrHwnd[ID_EDIT_INFO], lACW * editOffset, wHeight - lACH * (665/100.0f), wWidth - lACW * 24, lACH, FALSE);
-	MoveWindow(arrHwnd[ID_BTN_ERROR_DESCR], wWidth - lACW * 105/10.0, wHeight - lACH * (685/100.0), lACW * 75/10.0, lACH * 15/10.0, FALSE);
+	MoveWindow(arrHwnd[ID_STATIC_INFO], lACW * labelOffset, wHeight - lACH * (665/100.0f + iconRow), lACW * labelWidth, lACH, FALSE);
+	MoveWindow(arrHwnd[ID_EDIT_INFO], lACW * editOffset, wHeight - lACH * (665/100.0f + iconRow), wWidth - lACW * 24, lACH, FALSE);
+	MoveWindow(arrHwnd[ID_BTN_ERROR_DESCR], wWidth - lACW * 105/10.0, wHeight - lACH * (685/100.0 + iconRow), lACW * 75/10.0, lACH * 15/10.0, FALSE);
 
     MoveWindow(arrHwnd[ID_STATIC_CREATE], lACW * leftMargin, wHeight - lACH * actButtonY + 5, lACW * 7, lACH * 19/10.0, FALSE);
     auto title_upper = [](TCHAR *ext)
@@ -1416,13 +1425,15 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 	MoveWindow(arrHwnd[ID_BTN_CRC_IN_STREAM], lACW * (leftMargin + 59 + 6) + 64, wHeight - lACH * actButtonY, lACW * 25, lACH * 19/10.0, FALSE);
 	MoveWindow(arrHwnd[ID_BTN_OPTIONS], wWidth - lACW * 125/10.0, wHeight - lACH * actButtonY, lACW * 11, lACH * 19/10.0, FALSE);
 	
-	MoveWindow(arrHwnd[ID_BTN_PLAY_PAUSE], wWidth - (lACW * 37 + 36 + 36), wHeight - lACH * 46/10.0, 32, lACH * 19/10.0, FALSE);
-    MoveWindow(arrHwnd[ID_BTN_STOP], wWidth - (lACW * 37 + 36), wHeight - lACH * 46/10.0, 32, lACH * 19/10.0, FALSE);
-	MoveWindow(arrHwnd[ID_COMBO_PRIORITY], wWidth - lACW * 37, wHeight - lACH * 45/10.0, lACW * 19/*12*/, lACH * 5, FALSE);
+	MoveWindow(arrHwnd[ID_BTN_PLAY_PAUSE], wWidth - (lACW * 37 + 36 + 36), wHeight - lACH * (46/10.0 + iconRow), 32, lACH * 19/10.0, FALSE);
+    MoveWindow(arrHwnd[ID_BTN_STOP], wWidth - (lACW * 37 + 36), wHeight - lACH * (46/10.0 + iconRow), 32, lACH * 19/10.0, FALSE);
+	MoveWindow(arrHwnd[ID_COMBO_PRIORITY], wWidth - lACW * 37, wHeight - lACH * (45/10.0 + iconRow), lACW * 19/*12*/, lACH * 5, FALSE);
 	
 
-	MoveWindow(arrHwnd[ID_STATIC_STATUS], lACW * leftMargin, wHeight - lACH * 42/10.0, lACW * 7, lACH, FALSE);
-	MoveWindow(arrHwnd[ID_EDIT_STATUS], lACW * (leftMargin + 7), wHeight - lACH * 42/10.0, wWidth - lACW * (leftMargin + 7 + 37) - 36 - 36, lACH, FALSE);
+	MoveWindow(arrHwnd[ID_STATIC_STATUS], lACW * leftMargin, wHeight - lACH * (42/10.0 + iconRow), lACW * 7, lACH, FALSE);
+	MoveWindow(arrHwnd[ID_EDIT_STATUS], lACW * (leftMargin + 7), wHeight - lACH * (42/10.0 + iconRow), wWidth - lACW * (leftMargin + 7 + 37) - 36 - 36, lACH, FALSE);
+
+	MoveWindow(arrHwnd[ID_STATIC_RESULT_ICON], lACW * leftMargin, wHeight - lACH * (24/10.0 + iconRow), wWidth - lACW * 193/10.0, lACH * iconRow, FALSE);
 
 	MoveWindow(arrHwnd[ID_PROGRESS_FILE], lACW * leftMargin, wHeight - lACH * 24/10.0, wWidth - lACW * 193/10.0, lACH * 95/100.0, FALSE);
 	MoveWindow(arrHwnd[ID_PROGRESS_GLOBAL], lACW * leftMargin, wHeight - lACH * 14/10.0, wWidth - lACW * 193/10.0, lACH * 95/100.0, FALSE);

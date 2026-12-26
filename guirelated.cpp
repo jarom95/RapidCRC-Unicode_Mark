@@ -205,9 +205,19 @@ VOID CreateAndInitChildWindows(HWND arrHwnd[ID_NUM_WINDOWS], WNDPROC arrOldWndPr
 
 	arrHwnd[ID_BTN_CRC_IN_STREAM]		= CreateWindow(TEXT("BUTTON"), TEXT("CRC into NTFS Stream"), BS_PUSHBUTTON | WS_VISIBLE | WS_CHILD | WS_TABSTOP, 0, 0, 0, 0, hMainWnd, (HMENU)ID_BTN_CRC_IN_STREAM, g_hInstance, NULL);
 
+	arrHwnd[ID_STATIC_RESULT_ICON]		= CreateWindow(TEXT("STATIC"), TEXT(""), SS_CENTER | SS_CENTERIMAGE | WS_VISIBLE | WS_CHILD, 0, 0, 0, 0, hMainWnd, (HMENU)ID_STATIC_RESULT_ICON, g_hInstance, NULL);
+
 	// select everywhere the font that is usually used today in all applications
 	for(i=0; i < ID_NUM_WINDOWS; i++)
 		SendMessage(arrHwnd[i], WM_SETFONT, (WPARAM)hFont, MAKELPARAM(FALSE, 0));
+
+	// the result mark needs a much bigger symbol font
+	LOGFONT lfIcon = lf;
+	lfIcon.lfHeight = -(*plAveCharHeight * 5 / 2);
+	lfIcon.lfWidth = 0;
+	lfIcon.lfWeight = FW_BOLD;
+	StringCchCopy(lfIcon.lfFaceName, LF_FACESIZE, TEXT("Segoe UI Symbol"));
+	SendMessage(arrHwnd[ID_STATIC_RESULT_ICON], WM_SETFONT, (WPARAM)CreateFontIndirect(&lfIcon), MAKELPARAM(FALSE, 0));
 
 	//set window order so that the dialog manager can handle tab order
 	SetWindowPos(arrHwnd[ID_BTN_EXIT],HWND_TOP,0,0,0,0,SWP_NOSIZE | SWP_NOMOVE);
@@ -1056,6 +1066,43 @@ BOOL ShowResult(CONST HWND arrHwnd[ID_NUM_WINDOWS], FILEINFO * pFileinfo, SHOWRE
 	return TRUE;
 }
 
+// colors of the result mark above the progress bars
+static CONST COLORREF clrResultOk		= RGB(0x2E, 0x9E, 0x44);
+static CONST COLORREF clrResultMissing	= RGB(0xFF, 0xC1, 0x07);
+static CONST COLORREF clrResultBad		= RGB(0xD3, 0x2F, 0x2F);
+static COLORREF clrResultIcon = clrResultOk;
+
+COLORREF GetResultIconColor()
+{
+	return clrResultIcon;
+}
+
+// red cross:    at least one checksum does not match
+// yellow cross: at least one file is missing (or could not be checked)
+// green check:  the whole list was checked and every file is OK
+static VOID UpdateResultIcon(CONST HWND hIcon)
+{
+	CONST TCHAR *szGlyph = TEXT("");
+
+	if(SyncQueue.bThreadDone && SyncQueue.isQueueEmpty()) {
+		if(SyncQueue.dwCountNotOK > 0) {
+			clrResultIcon = clrResultBad;
+			szGlyph = TEXT("\x2717");
+		}
+		else if(SyncQueue.dwCountNotFound > 0 || SyncQueue.dwCountErrors > 0) {
+			clrResultIcon = clrResultMissing;
+			szGlyph = TEXT("\x2717");
+		}
+		else if(!SyncQueue.bStopped && SyncQueue.dwCountOK > 0 && SyncQueue.dwCountOK == SyncQueue.dwCountTotal) {
+			clrResultIcon = clrResultOk;
+			szGlyph = TEXT("\x2713");
+		}
+	}
+
+	SetWindowText(hIcon, szGlyph);
+	InvalidateRect(hIcon, NULL, TRUE);
+}
+
 /*****************************************************************************
 VOID DisplayStatusOverview(CONST HWND hEditStatus)
 	hEditStatus	: (IN) handle to an edit window 
@@ -1102,6 +1149,8 @@ VOID DisplayStatusOverview(CONST HWND hEditStatus)
 		szLine[stLength - 1] = TEXT('\0');
 
 	SetWindowText(hEditStatus, szLine);
+
+	UpdateResultIcon(GetDlgItem(GetParent(hEditStatus), ID_STATIC_RESULT_ICON));
 
 	return;
 }

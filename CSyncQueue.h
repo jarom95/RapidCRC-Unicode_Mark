@@ -20,6 +20,7 @@ private:
 	CRITICAL_SECTION cSection;					//access token
 
 public:
+	bool bStopped;								//was the current list stopped by the user?
 	bool bThreadDone;							//is the calculation thread running?
 	bool bThreadSuspended;						//is the calculation thread suspended?
 
