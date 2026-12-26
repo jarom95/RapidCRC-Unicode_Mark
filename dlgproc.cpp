@@ -58,11 +58,14 @@ static VOID FormatFileSize(QWORD qwSize, TCHAR *szSize, size_t cchSize)
 {
     static const TCHAR *units[] = { TEXT("KB"), TEXT("MB"), TEXT("GB"), TEXT("TB"), TEXT("PB") };
 
-    if(qwSize < 1024) {
-        StringCchPrintf(szSize, cchSize, TEXT("%u bytes"), (UINT)qwSize);
+    if(qwSize == 0) {
+        StringCchCopy(szSize, cchSize, TEXT("0 KB"));
         return;
     }
     double value = qwSize / 1024.0;
+    // a file that is not empty must not look empty
+    if(value < 0.01)
+        value = 0.01;
     int unit = 0;
     while(value >= 999.5 && unit < 4) {
         value /= 1024.0;
