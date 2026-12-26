@@ -913,7 +913,7 @@ VOID UpdateResultOverlay(CONST HWND hMainWnd)
 {
 	TCHAR szGlyph[2] = TEXT("");
 	GetDlgItemText(hMainWnd, ID_STATIC_RESULT_ICON, szGlyph, 2);
-	bool bWanted = szGlyph[0] != 0 && !bOverlayDismissed;
+	bool bWanted = g_program_options.bShowLargeMark && szGlyph[0] != 0 && !bOverlayDismissed;
 
 	ShowWindow(GetDlgItem(hMainWnd, ID_BTN_HIDE_MARK), bWanted ? SW_SHOW : SW_HIDE);
 
@@ -1417,6 +1417,8 @@ VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST P
 	CheckDlgButton(hDlg, IDC_ALLOW_CRC_ANYWHERE, pprogram_options->bAllowCrcAnywhere ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_INCLUDE_COMMENTS, pprogram_options->bIncludeFileComments ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_PROBLEMS_ON_TOP, pprogram_options->bProblemFilesOnTop ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hDlg, IDC_CHECK_LARGE_MARK, pprogram_options->bShowLargeMark ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hDlg, IDC_CHECK_SMALL_MARK, pprogram_options->bShowSmallMark ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_HIDE_VERIFIED, pprogram_options->bHideVerified ? BST_CHECKED : BST_UNCHECKED);
 
     CheckDlgButton(hDlg, IDC_RADIO_HEX_DEFAULT, pprogram_options->iHexFormat == DEFAULT ? BST_CHECKED : BST_UNCHECKED);

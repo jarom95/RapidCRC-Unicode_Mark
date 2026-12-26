@@ -478,6 +478,8 @@ struct PROGRAM_OPTIONS_FILE {
     TCHAR			szFilenameXxh3[MAX_PATH];
     BOOL            bSaveAbsolutePathsXxh3;
     BOOL            bProblemFilesOnTop;		// new fields go at the end: the struct is the file format
+    BOOL            bShowLargeMark;
+    BOOL            bShowSmallMark;
     void            SetDefaults();
     PROGRAM_OPTIONS_FILE& operator=(const PROGRAM_OPTIONS& other);
 };
@@ -519,6 +521,8 @@ struct PROGRAM_OPTIONS {
 	BOOL			bCloseAfterActionFromShellExt;
     UINT            uiHashButtons[NUM_CUSTOMIZABLE_BUTTONS];
     BOOL            bProblemFilesOnTop;
+    BOOL            bShowLargeMark;
+    BOOL            bShowSmallMark;
     PROGRAM_OPTIONS& operator=(const PROGRAM_OPTIONS_FILE& other);
 };
 

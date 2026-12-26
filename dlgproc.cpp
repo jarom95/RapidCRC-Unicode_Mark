@@ -440,6 +440,10 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 						    ListView_EnableGroupView(arrHwnd[ID_LISTVIEW],g_program_options.bEnableQueue);
 					    }
 					    UpdateListViewColumns(arrHwnd, lAveCharWidth);
+					    // lay the window out again: the result marks may have been switched on or off
+					    RECT rcClient;
+					    GetClientRect(hWnd, &rcClient);
+					    SendMessage(hWnd, WM_SIZE, SIZE_RESTORED, MAKELPARAM(rcClient.right, rcClient.bottom));
 				    }
 				    return 0;
 			    }
@@ -742,6 +746,18 @@ INT_PTR CALLBACK DlgProcOptions(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
         case IDC_CHECK_PROBLEMS_ON_TOP:
             if(HIWORD(wParam) == BN_CLICKED){
 				program_options_temp.bProblemFilesOnTop = (IsDlgButtonChecked(hDlg, IDC_CHECK_PROBLEMS_ON_TOP) == BST_CHECKED);
+				return TRUE;
+			}
+			break;
+        case IDC_CHECK_LARGE_MARK:
+            if(HIWORD(wParam) == BN_CLICKED){
+				program_options_temp.bShowLargeMark = (IsDlgButtonChecked(hDlg, IDC_CHECK_LARGE_MARK) == BST_CHECKED);
+				return TRUE;
+			}
+			break;
+        case IDC_CHECK_SMALL_MARK:
+            if(HIWORD(wParam) == BN_CLICKED){
+				program_options_temp.bShowSmallMark = (IsDlgButtonChecked(hDlg, IDC_CHECK_SMALL_MARK) == BST_CHECKED);
 				return TRUE;
 			}
 			break;
@@ -1398,11 +1414,15 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 
 	MoveWindow(arrHwnd[ID_GROUP_RESULT], lACW * leftMargin, wHeight - lACH * resultGroupY, wWidth - lACW * rightMargin, lACH * resultGroupHeight, FALSE);
 
+	const bool bSmallMark = g_program_options.bShowSmallMark != 0;
+	const int editRight = bSmallMark ? editOffset + 17 : editOffset + 6;
+	ShowWindow(arrHwnd[ID_STATIC_RESULT_ICON], bSmallMark ? SW_SHOW : SW_HIDE);
+
 	// same center line as the "Open Files" button (wWidth - 8.95 chars), inside the group box frame
 	MoveWindow(arrHwnd[ID_STATIC_RESULT_ICON], wWidth - lACW * 1545/100.0, wHeight - lACH * (resultGroupY - 6/10.0), lACW * 13, lACH * (resultGroupHeight - 7/10.0), FALSE);
 
 	MoveWindow(arrHwnd[ID_STATIC_FILENAME], lACW * labelOffset, wHeight - lACH * (resultGroupY - 15/10.0), lACW * labelWidth, lACH, FALSE);
-	MoveWindow(arrHwnd[ID_EDIT_FILENAME], lACW * editOffset, wHeight - lACH * (resultGroupY - 15/10.0), wWidth - lACW * (editOffset + 17), lACH, FALSE);
+	MoveWindow(arrHwnd[ID_EDIT_FILENAME], lACW * editOffset, wHeight - lACH * (resultGroupY - 15/10.0), wWidth - lACW * editRight, lACH, FALSE);
 
     float offset = 15/10.0;
 
@@ -1417,7 +1437,7 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 	    MoveWindow(arrHwnd[ID_STATIC_CRC_VALUE], lACW * labelOffset, wHeight - lACH * (resultGroupY - offset), lACW * labelWidth, lACH, FALSE);
 	    MoveWindow(arrHwnd[ID_EDIT_CRC_VALUE], lACW * editOffset, wHeight - lACH * (resultGroupY - offset), lACW * 51, lACH, FALSE);
 	    MoveWindow(arrHwnd[ID_STATIC_ED2K_VALUE], lACW * 68, wHeight - lACH * (resultGroupY - offset), lACW * 5, lACH, FALSE);
-	    MoveWindow(arrHwnd[ID_EDIT_ED2K_VALUE], lACW * 74, wHeight - lACH * (resultGroupY - offset), min(lACW * 42, wWidth - lACW * 91), lACH, FALSE);
+	    MoveWindow(arrHwnd[ID_EDIT_ED2K_VALUE], lACW * 74, wHeight - lACH * (resultGroupY - offset), bSmallMark ? min(lACW * 42, wWidth - lACW * 91) : lACW * 42, lACH, FALSE);
     }
     
     for(int i=HASH_TYPE_MD5;i<NUM_HASH_TYPES;i++) {
@@ -1427,13 +1447,13 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
         if(g_program_options.bCalcPerDefault[i]) {
             offset += 15/10.0;
             MoveWindow(arrHwnd[ID_STATIC_CRC_VALUE + i], lACW * labelOffset, wHeight - lACH * (resultGroupY - offset), lACW * labelWidth, lACH, FALSE);
-	        MoveWindow(arrHwnd[ID_EDIT_CRC_VALUE + i], lACW * editOffset, wHeight - lACH * (resultGroupY - offset), wWidth - lACW * (editOffset + 17), lACH, FALSE);
+	        MoveWindow(arrHwnd[ID_EDIT_CRC_VALUE + i], lACW * editOffset, wHeight - lACH * (resultGroupY - offset), wWidth - lACW * editRight, lACH, FALSE);
         }
     }
 
 	MoveWindow(arrHwnd[ID_STATIC_INFO], lACW * labelOffset, wHeight - lACH * (665/100.0f), lACW * labelWidth, lACH, FALSE);
-	MoveWindow(arrHwnd[ID_EDIT_INFO], lACW * editOffset, wHeight - lACH * (665/100.0f), wWidth - lACW * 38, lACH, FALSE);
-	MoveWindow(arrHwnd[ID_BTN_ERROR_DESCR], wWidth - lACW * 245/10.0, wHeight - lACH * (685/100.0), lACW * 75/10.0, lACH * 15/10.0, FALSE);
+	MoveWindow(arrHwnd[ID_EDIT_INFO], lACW * editOffset, wHeight - lACH * (665/100.0f), wWidth - lACW * (bSmallMark ? 38 : 24), lACH, FALSE);
+	MoveWindow(arrHwnd[ID_BTN_ERROR_DESCR], wWidth - lACW * (bSmallMark ? 245 : 105)/10.0, wHeight - lACH * (685/100.0), lACW * 75/10.0, lACH * 15/10.0, FALSE);
 
     MoveWindow(arrHwnd[ID_STATIC_CREATE], lACW * leftMargin, wHeight - lACH * actButtonY + 5, lACW * 7, lACH * 19/10.0, FALSE);
     auto title_upper = [](TCHAR *ext)

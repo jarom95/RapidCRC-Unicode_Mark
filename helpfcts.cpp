@@ -1042,6 +1042,8 @@ void PROGRAM_OPTIONS_FILE::SetDefaults()
     bDisplayXxh3InListView = FALSE;
 
     bProblemFilesOnTop = TRUE;
+    bShowLargeMark = TRUE;
+    bShowSmallMark = TRUE;
 
     uiHashButtons[0] = HASH_TYPE_CRC32;
     uiHashButtons[1] = HASH_TYPE_MD5;
@@ -1130,6 +1132,8 @@ PROGRAM_OPTIONS_FILE& PROGRAM_OPTIONS_FILE::operator=(const PROGRAM_OPTIONS& oth
     StringCchCopy(szFilenameXxh3, MAX_PATH, other.szFilename[HASH_TYPE_XXH3]);
     bSaveAbsolutePathsXxh3 = other.bSaveAbsolutePaths[HASH_TYPE_XXH3];
     bProblemFilesOnTop = other.bProblemFilesOnTop;
+    bShowLargeMark = other.bShowLargeMark;
+    bShowSmallMark = other.bShowSmallMark;
 
     return *this;
 }
@@ -1148,6 +1152,8 @@ Notes:
 PROGRAM_OPTIONS& PROGRAM_OPTIONS::operator=(const PROGRAM_OPTIONS_FILE& other)
 {
     bProblemFilesOnTop = other.bProblemFilesOnTop;
+    bShowLargeMark = other.bShowLargeMark;
+    bShowSmallMark = other.bShowSmallMark;
     StringCchCopy(szFilenamePattern, MAX_PATH, other.szFilenamePattern);
 	bSortList = other.bSortList;
     bWinsfvComp = other.bWinsfvComp;
