@@ -1011,7 +1011,7 @@ VOID UpdateProcessedItem(CONST HWND hListView, FILEINFO *pFileinfo, lFILEINFO *f
 	ListView_RedrawItems(hListView, iItem, iItem);
 }
 
-// keeps the file that is about to be checked completely visible, with two rows of room below it
+// keeps the file that is about to be checked completely visible, with one row of room below it
 VOID ScrollToCurrentItem(CONST HWND hListView, CONST FILEINFO *pFileinfo)
 {
 	int iItem = FindListItem(hListView, pFileinfo);
@@ -1029,9 +1029,9 @@ VOID ScrollToCurrentItem(CONST HWND hListView, CONST FILEINFO *pFileinfo)
 	LONG dy = 0;
 	if(rcItem.top < top)
 		dy = rcItem.top - top;
-	else if(rcItem.bottom + 2 * row > rcClient.bottom) {
+	else if(rcItem.bottom + row > rcClient.bottom) {
 		// whole rows, rounded up, but never so far that the file leaves at the top
-		dy = ((rcItem.bottom + 2 * row - rcClient.bottom + row - 1) / row) * row;
+		dy = ((rcItem.bottom + row - rcClient.bottom + row - 1) / row) * row;
 		dy = min(dy, rcItem.top - top);
 	}
 	if(dy != 0)
