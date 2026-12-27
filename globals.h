@@ -348,6 +348,7 @@ typedef struct _FILEINFO {
     } hashInfo_t;
     map<int, hashInfo_t> hashInfo;
     BOOL    bPending = FALSE;	// listed, but not checked yet
+    BOOL    bChecking = FALSE;	// being checked right now
 } FILEINFO;
 
 typedef struct _lFILEINFO {
@@ -483,6 +484,7 @@ struct PROGRAM_OPTIONS_FILE {
     BOOL            bShowSmallMark;
     BOOL            bShowSizeColumn;
     BOOL            bShowAllAtStart;
+    BOOL            bDecimalUnits;
     void            SetDefaults();
     PROGRAM_OPTIONS_FILE& operator=(const PROGRAM_OPTIONS& other);
 };
@@ -528,6 +530,7 @@ struct PROGRAM_OPTIONS {
     BOOL            bShowSmallMark;
     BOOL            bShowSizeColumn;
     BOOL            bShowAllAtStart;
+    BOOL            bDecimalUnits;
     PROGRAM_OPTIONS& operator=(const PROGRAM_OPTIONS_FILE& other);
 };
 
@@ -611,6 +614,9 @@ BOOL SetSubItemColumns(CONST HWND hWndListView);
 BOOL ShowResult(CONST HWND arrHwnd[ID_NUM_WINDOWS], FILEINFO * pFileinfo, SHOWRESULT_PARAMS * pshowresult_params);
 VOID DisplayStatusOverview(CONST HWND hEditStatus);
 COLORREF GetResultIconColor();
+VOID FormatFileSize(QWORD qwSize, TCHAR *szSize, size_t cchSize);
+double SpeedInUnits(double bytesPerSecond);
+CONST TCHAR *SpeedUnitName();
 VOID CreateResultOverlay(CONST HWND hMainWnd);
 VOID UpdateResultOverlay(CONST HWND hMainWnd);
 VOID HideResultOverlay(CONST HWND hMainWnd);
@@ -618,6 +624,7 @@ VOID ScrollToFirstProblem(CONST HWND hListView);
 VOID InsertPendingItems(CONST HWND hListView, lFILEINFO *fileList);
 VOID UpdateProcessedItem(CONST HWND hListView, FILEINFO *pFileinfo, lFILEINFO *fileList);
 VOID ScrollToCurrentItem(CONST HWND hListView, CONST FILEINFO *pFileinfo);
+VOID MarkItemChecking(CONST HWND hListView, CONST FILEINFO *pFileinfo);
 VOID RemovePendingItem(CONST HWND hListView, CONST FILEINFO *pFileinfo);
 VOID MoveProblemFilesToTop(CONST HWND hListView);
 DWORD ShowErrorMsg ( CONST HWND hWndMain, CONST DWORD dwError );

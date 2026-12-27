@@ -53,29 +53,6 @@ Notes:
 *****************************************************************************/
 static VOID DrawResultIcon(CONST LPDRAWITEMSTRUCT pDraw);
 
-// StrFormatByteSize uses the Windows language, but the rest of the program is English
-static VOID FormatFileSize(QWORD qwSize, TCHAR *szSize, size_t cchSize)
-{
-    static const TCHAR *units[] = { TEXT("KB"), TEXT("MB"), TEXT("GB"), TEXT("TB"), TEXT("PB") };
-
-    if(qwSize == 0) {
-        StringCchCopy(szSize, cchSize, TEXT("0 KB"));
-        return;
-    }
-    double value = qwSize / 1024.0;
-    // a file that is not empty must not look empty
-    if(value < 0.01)
-        value = 0.01;
-    int unit = 0;
-    while(value >= 999.5 && unit < 4) {
-        value /= 1024.0;
-        unit++;
-    }
-    // three significant digits
-    CONST TCHAR *format = value < 9.995 ? TEXT("%.2f %s") : (value < 99.95 ? TEXT("%.1f %s") : TEXT("%.0f %s"));
-    StringCchPrintf(szSize, cchSize, format, value, units[unit]);
-}
-
 LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	static HWND arrHwnd[ID_NUM_WINDOWS];
@@ -183,7 +160,7 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 				return 0;
 			case LVN_COLUMNCLICK:
 				// the hashes are still being written while a run with a full list is going
-				if(!g_program_options.bShowAllAtStart || SyncQueue.bThreadDone)
+				if(SyncQueue.bThreadDone)
 				    ProcessColumnClick(arrHwnd, (NMLISTVIEW *) lParam, & dwSortStatus);			
 				return 0;
 			case LVN_ITEMCHANGED:
@@ -471,6 +448,9 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 					    RECT rcClient;
 					    GetClientRect(hWnd, &rcClient);
 					    SendMessage(hWnd, WM_SIZE, SIZE_RESTORED, MAKELPARAM(rcClient.right, rcClient.bottom));
+					    // show sizes and speed in the chosen units
+					    InvalidateRect(arrHwnd[ID_LISTVIEW], NULL, TRUE);
+					    ShowResult(arrHwnd, showresult_params.pFileinfo_cur_displayed, &showresult_params);
 				    }
 				    return 0;
 			    }
@@ -773,6 +753,12 @@ INT_PTR CALLBACK DlgProcOptions(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
         case IDC_CHECK_PROBLEMS_ON_TOP:
             if(HIWORD(wParam) == BN_CLICKED){
 				program_options_temp.bProblemFilesOnTop = (IsDlgButtonChecked(hDlg, IDC_CHECK_PROBLEMS_ON_TOP) == BST_CHECKED);
+				return TRUE;
+			}
+			break;
+        case IDC_CHECK_DECIMAL_UNITS:
+            if(HIWORD(wParam) == BN_CLICKED){
+				program_options_temp.bDecimalUnits = (IsDlgButtonChecked(hDlg, IDC_CHECK_DECIMAL_UNITS) == BST_CHECKED);
 				return TRUE;
 			}
 			break;
@@ -1213,7 +1199,7 @@ __inline VOID ProcessTextQuery(NMLVDISPINFO * pnmlvdispinfo)
 			&& pnmlvdispinfo->item.iSubItem != Header_GetItemCount(ListView_GetHeader(pnmlvdispinfo->hdr.hwndFrom)) - 1) {
 			// no results yet: only the Info column, the one before Size, says something
 			bool bInfo = pnmlvdispinfo->item.iSubItem == Header_GetItemCount(ListView_GetHeader(pnmlvdispinfo->hdr.hwndFrom)) - 2;
-			pnmlvdispinfo->item.pszText = bInfo ? (LPTSTR)TEXT("Waiting") : (LPTSTR)TEXT("");
+			pnmlvdispinfo->item.pszText = bInfo ? (LPTSTR)(pFileinfo->bChecking ? TEXT("Checking") : TEXT("Waiting")) : (LPTSTR)TEXT("");
 		} else if(pnmlvdispinfo->item.iSubItem == Header_GetItemCount(ListView_GetHeader(pnmlvdispinfo->hdr.hwndFrom)) - 1) {
 			static TCHAR szSize[32];
 			szSize[0] = 0;

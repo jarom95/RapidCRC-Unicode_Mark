@@ -42,6 +42,7 @@
 #define IDC_CHECK_SMALL_MARK            1102
 #define IDC_CHECK_SIZE_COLUMN           1103
 #define IDC_CHECK_SHOW_ALL              1104
+#define IDC_CHECK_DECIMAL_UNITS         1105
 #define IDC_RADIO_ONE_PER_FILE          1040
 #define IDC_CHECK_HIDE_VERIFIED         1040
 #define IDC_RADIO_ONE_PER_DIR           1041

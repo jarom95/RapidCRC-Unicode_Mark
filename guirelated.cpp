@@ -26,6 +26,36 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <windowsx.h>
 #include "CSyncQueue.h"
 
+// image list index of the "#" mark, right after the status icons
+#define IMAGE_CHECKING 6
+
+// draws a blue "#" for the file that is being checked
+static VOID AddCheckingImage(CONST HIMAGELIST hImageList)
+{
+	CONST COLORREF clrTransparent = RGB(255, 0, 255);
+	HDC hScreen = GetDC(NULL);
+	HDC hDC = CreateCompatibleDC(hScreen);
+	HBITMAP hBitmap = CreateCompatibleBitmap(hScreen, 16, 16);
+	HGDIOBJ hOld = SelectObject(hDC, hBitmap);
+
+	RECT all = { 0, 0, 16, 16 };
+	HBRUSH hBack = CreateSolidBrush(clrTransparent);
+	HBRUSH hInk = CreateSolidBrush(RGB(0x15, 0x65, 0xC0));
+	FillRect(hDC, &all, hBack);
+	CONST RECT bars[] = { {5, 2, 7, 14}, {10, 2, 12, 14}, {2, 5, 15, 7}, {2, 10, 15, 12} };
+	for(int i = 0; i < 4; i++)
+		FillRect(hDC, &bars[i], hInk);
+
+	SelectObject(hDC, hOld);
+	ImageList_AddMasked(hImageList, hBitmap, clrTransparent);
+
+	DeleteObject(hBack);
+	DeleteObject(hInk);
+	DeleteObject(hBitmap);
+	DeleteDC(hDC);
+	ReleaseDC(NULL, hScreen);
+}
+
 // colors of the result mark (Results block and file list)
 static CONST COLORREF clrResultOk		= RGB(0x2E, 0x9E, 0x44);
 static CONST COLORREF clrResultMissing	= RGB(0xFF, 0xC1, 0x07);
@@ -740,6 +770,8 @@ BOOL InitListView(CONST HWND hWndListView, CONST LONG lACW)
 	ImageList_AddIcon(hSmall, hiconItem);
 	DestroyIcon(hiconItem);
 
+	AddCheckingImage(hSmall);	// IMAGE_CHECKING
+
 	// Assign the image lists to the list-view control. 
 	ListView_SetImageList(hWndListView, hSmall, LVSIL_SMALL); 
 
@@ -818,7 +850,7 @@ BOOL InsertItemIntoList(CONST HWND hListView, FILEINFO * pFileinfo,lFILEINFO *fi
 	INT iImageIndex;
 	LVITEM lvI;
 
-    iImageIndex = pFileinfo->bPending ? I_IMAGENONE : pFileinfo->status;
+    iImageIndex = pFileinfo->bChecking ? IMAGE_CHECKING : (pFileinfo->bPending ? I_IMAGENONE : pFileinfo->status);
 
 	lvI.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_PARAM | LVIF_STATE;
 	lvI.state = 0;
@@ -1036,6 +1068,20 @@ VOID ScrollToCurrentItem(CONST HWND hListView, CONST FILEINFO *pFileinfo)
 	}
 	if(dy != 0)
 		ListView_Scroll(hListView, 0, dy);
+}
+
+VOID MarkItemChecking(CONST HWND hListView, CONST FILEINFO *pFileinfo)
+{
+	int iItem = FindListItem(hListView, pFileinfo);
+	if(iItem < 0)
+		return;
+
+	LVITEM lvitem = {0};
+	lvitem.mask = LVIF_IMAGE;
+	lvitem.iItem = iItem;
+	lvitem.iImage = IMAGE_CHECKING;
+	ListView_SetItem(hListView, &lvitem);
+	ListView_RedrawItems(hListView, iItem, iItem);
 }
 
 VOID RemovePendingItem(CONST HWND hListView, CONST FILEINFO *pFileinfo)
@@ -1294,34 +1340,10 @@ BOOL ShowResult(CONST HWND arrHwnd[ID_NUM_WINDOWS], FILEINFO * pFileinfo, SHOWRE
 			    SetWindowText(arrHwnd[ID_EDIT_CRC_VALUE + i], s);
             }
 
-			fSize = (double)pFileinfo->qwFilesize;
-			StringCchCopy(szTemp2, MAX_RESULT_LINE, TEXT("B"));
-			if(fSize > 1024){ 
-				fSize /= 1024; StringCchCopy(szTemp2, MAX_RESULT_LINE, TEXT("KB"));
-				if(fSize > 1024){
-					fSize /= 1024; StringCchCopy(szTemp2, MAX_RESULT_LINE, TEXT("MB"));
-					if(fSize > 1024){
-						fSize /= 1024; StringCchCopy(szTemp2, MAX_RESULT_LINE, TEXT("GB"));
-					}
-				}
-			}
-
-			if(szTemp2[0] == TEXT('B'))
-				StringCchCopy(szFormatString, MAX_RESULT_LINE, TEXT("%.0f"));
-			else
-				StringCchCopy(szFormatString, MAX_RESULT_LINE, TEXT("%.1f"));
-
-			if(pFileinfo->fSeconds > 0.0){
-				StringCchCat(szFormatString, MAX_RESULT_LINE, TEXT(" %s read in %.2f sec => %.2f MB/s"));
-				StringCchPrintf(szTemp1, MAX_RESULT_LINE, szFormatString, 
-				fSize, szTemp2, pFileinfo->fSeconds,
-				( ((float)pFileinfo->qwFilesize) / (pFileinfo->fSeconds * 1024 * 1024)) );
-			}
-			else{
-				StringCchCat(szFormatString, MAX_RESULT_LINE, TEXT(" %s read in %.2f sec => 0 MB/s"));
-				StringCchPrintf(szTemp1, MAX_RESULT_LINE, szFormatString,
-				fSize, szTemp2, pFileinfo->fSeconds );
-			}
+			FormatFileSize(pFileinfo->qwFilesize, szTemp2, MAX_RESULT_LINE);
+			double bytesPerSecond = pFileinfo->fSeconds > 0.0 ? pFileinfo->qwFilesize / pFileinfo->fSeconds : 0.0;
+			StringCchPrintf(szTemp1, MAX_RESULT_LINE, TEXT("%s read in %.2f sec => %.2f %s"),
+				szTemp2, pFileinfo->fSeconds, SpeedInUnits(bytesPerSecond), SpeedUnitName());
 			SetWindowText(arrHwnd[ID_EDIT_INFO], szTemp1);
 
 			ShowWindow(arrHwnd[ID_BTN_ERROR_DESCR], SW_HIDE);
@@ -1527,6 +1549,7 @@ VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST P
 	CheckDlgButton(hDlg, IDC_ALLOW_CRC_ANYWHERE, pprogram_options->bAllowCrcAnywhere ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_INCLUDE_COMMENTS, pprogram_options->bIncludeFileComments ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_PROBLEMS_ON_TOP, pprogram_options->bProblemFilesOnTop ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hDlg, IDC_CHECK_DECIMAL_UNITS, pprogram_options->bDecimalUnits ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_SHOW_ALL, pprogram_options->bShowAllAtStart ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_SIZE_COLUMN, pprogram_options->bShowSizeColumn ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_LARGE_MARK, pprogram_options->bShowLargeMark ? BST_CHECKED : BST_UNCHECKED);
@@ -1646,7 +1669,7 @@ VOID SetMainWindowTitle(CONST HWND hWnd, int seconds, double bytes_per_second)
         StringCchCat(szTitleBuf, MAX_LINE_LENGTH, TEXT(" remaining"));
         size_t len;
         StringCchLength(szTitleBuf, MAX_LINE_LENGTH, &len);
-        StringCchPrintf(szTitleBuf + len, MAX_LINE_LENGTH, TEXT(" (%.2f MB/s)"), (bytes_per_second / 1024 / 1024));
+        StringCchPrintf(szTitleBuf + len, MAX_LINE_LENGTH, TEXT(" (%.2f %s)"), SpeedInUnits(bytes_per_second), SpeedUnitName());
     }
     SetWindowText(hWnd, szTitleBuf);
 }

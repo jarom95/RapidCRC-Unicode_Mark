@@ -1046,6 +1046,7 @@ void PROGRAM_OPTIONS_FILE::SetDefaults()
     bShowSmallMark = TRUE;
     bShowSizeColumn = TRUE;
     bShowAllAtStart = TRUE;
+    bDecimalUnits = FALSE;
 
     uiHashButtons[0] = HASH_TYPE_CRC32;
     uiHashButtons[1] = HASH_TYPE_MD5;
@@ -1138,6 +1139,7 @@ PROGRAM_OPTIONS_FILE& PROGRAM_OPTIONS_FILE::operator=(const PROGRAM_OPTIONS& oth
     bShowSmallMark = other.bShowSmallMark;
     bShowSizeColumn = other.bShowSizeColumn;
     bShowAllAtStart = other.bShowAllAtStart;
+    bDecimalUnits = other.bDecimalUnits;
 
     return *this;
 }
@@ -1160,6 +1162,7 @@ PROGRAM_OPTIONS& PROGRAM_OPTIONS::operator=(const PROGRAM_OPTIONS_FILE& other)
     bShowSmallMark = other.bShowSmallMark;
     bShowSizeColumn = other.bShowSizeColumn;
     bShowAllAtStart = other.bShowAllAtStart;
+    bDecimalUnits = other.bDecimalUnits;
     StringCchCopy(szFilenamePattern, MAX_PATH, other.szFilenamePattern);
 	bSortList = other.bSortList;
     bWinsfvComp = other.bWinsfvComp;
@@ -1227,3 +1230,44 @@ PROGRAM_OPTIONS& PROGRAM_OPTIONS::operator=(const PROGRAM_OPTIONS_FILE& other)
 
     return *this;
 }
+
+// Decimal units: 1 KB = 1000 bytes. Otherwise binary units: 1 KiB = 1024 bytes.
+static double UnitBase()
+{
+	return g_program_options.bDecimalUnits ? 1000.0 : 1024.0;
+}
+
+VOID FormatFileSize(QWORD qwSize, TCHAR *szSize, size_t cchSize)
+{
+	static const TCHAR *decimalUnits[] = { TEXT("KB"), TEXT("MB"), TEXT("GB"), TEXT("TB"), TEXT("PB") };
+	static const TCHAR *binaryUnits[] = { TEXT("KiB"), TEXT("MiB"), TEXT("GiB"), TEXT("TiB"), TEXT("PiB") };
+	CONST TCHAR **units = g_program_options.bDecimalUnits ? decimalUnits : binaryUnits;
+
+	if(qwSize == 0) {
+		StringCchPrintf(szSize, cchSize, TEXT("0 %s"), units[0]);
+		return;
+	}
+	double value = qwSize / UnitBase();
+	// a file that is not empty must not look empty
+	if(value < 0.01)
+		value = 0.01;
+	int unit = 0;
+	while(value >= 999.5 && unit < 4) {
+		value /= UnitBase();
+		unit++;
+	}
+	// three significant digits
+	CONST TCHAR *format = value < 9.995 ? TEXT("%.2f %s") : (value < 99.95 ? TEXT("%.1f %s") : TEXT("%.0f %s"));
+	StringCchPrintf(szSize, cchSize, format, value, units[unit]);
+}
+
+double SpeedInUnits(double bytesPerSecond)
+{
+	return bytesPerSecond / (UnitBase() * UnitBase());
+}
+
+CONST TCHAR *SpeedUnitName()
+{
+	return g_program_options.bDecimalUnits ? TEXT("MB/s") : TEXT("MiB/s");
+}
+

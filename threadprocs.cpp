@@ -177,8 +177,22 @@ UINT __stdcall ThreadProc_Calc(VOID * pParam)
 			
 			FILEINFO& curFileInfo = (*it);
 
+			BOOL bListed = bShowAll;
+			if(curFileInfo.dwError == NO_ERROR && cEvtReadyHandles > 0) {
+				curFileInfo.bPending = TRUE;
+				curFileInfo.bChecking = TRUE;
+				if(bListed)
+					MarkItemChecking(arrHwnd[ID_LISTVIEW], &curFileInfo);
+				else {
+					// without the full list the current file gets its row now
+					curFileInfo.parentList = fileList;
+					InsertItemIntoList(arrHwnd[ID_LISTVIEW], &curFileInfo,fileList);
+					bListed = TRUE;
+				}
+			}
+
 			// follow the file being checked, not the one just finished
-			if(bShowAll && g_program_options.bAutoScrollListView)
+			if(bListed && g_program_options.bAutoScrollListView)
 				ScrollToCurrentItem(arrHwnd[ID_LISTVIEW], &curFileInfo);
 
             bFileDone = TRUE; // assume done until we successfully opened the file
@@ -277,7 +291,8 @@ UINT __stdcall ThreadProc_Calc(VOID * pParam)
 			    SetFileInfoStrings(&curFileInfo,fileList);
 
                 curFileInfo.bPending = FALSE;
-                if(bShowAll) {
+                curFileInfo.bChecking = FALSE;
+                if(bListed) {
                     UpdateProcessedItem(arrHwnd[ID_LISTVIEW], &curFileInfo,fileList);
                 } else if(!g_program_options.bHideVerified || curFileInfo.status != STATUS_OK) {
 			        InsertItemIntoList(arrHwnd[ID_LISTVIEW], &curFileInfo,fileList);
@@ -296,6 +311,8 @@ UINT __stdcall ThreadProc_Calc(VOID * pParam)
                 if(bFileDone)
                     it++;
                 size_t size_before = fileList->fInfos.size();
+                if(!bShowAll && bListed && !bFileDone)
+                    RemovePendingItem(arrHwnd[ID_LISTVIEW], &curFileInfo);
                 if(bShowAll) {
                     for(list<FILEINFO>::iterator rest=it;rest!=fileList->fInfos.end();rest++)
                         RemovePendingItem(arrHwnd[ID_LISTVIEW], &(*rest));
