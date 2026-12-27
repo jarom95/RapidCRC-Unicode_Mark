@@ -485,6 +485,7 @@ struct PROGRAM_OPTIONS_FILE {
     BOOL            bShowSizeColumn;
     BOOL            bShowAllAtStart;
     BOOL            bDecimalUnits;
+    BOOL            bNewDefaultsApplied;
     void            SetDefaults();
     PROGRAM_OPTIONS_FILE& operator=(const PROGRAM_OPTIONS& other);
 };
@@ -531,6 +532,7 @@ struct PROGRAM_OPTIONS {
     BOOL            bShowSizeColumn;
     BOOL            bShowAllAtStart;
     BOOL            bDecimalUnits;
+    BOOL            bNewDefaultsApplied;
     PROGRAM_OPTIONS& operator=(const PROGRAM_OPTIONS_FILE& other);
 };
 

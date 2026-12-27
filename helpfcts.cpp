@@ -471,6 +471,13 @@ VOID ReadOptions()
     if(program_options_file.uiReadBufferSizeKb < 1 || program_options_file.uiReadBufferSizeKb > 20 * 1024) // limit between 1kb and 20mb
         program_options_file.uiReadBufferSizeKb = DEFAULT_BUFFER_SIZE_CALC;
 
+    // settings saved by an earlier build keep their old values, so apply these two defaults once
+    if(program_options_file.bNewDefaultsApplied != 2) {
+        program_options_file.bAutoScrollListView = TRUE;
+        program_options_file.bDecimalUnits = FALSE;
+        program_options_file.bNewDefaultsApplied = 2;	// version of this one-time step
+    }
+
     g_program_options = program_options_file;
 
 	return;
@@ -1047,6 +1054,7 @@ void PROGRAM_OPTIONS_FILE::SetDefaults()
     bShowSizeColumn = TRUE;
     bShowAllAtStart = TRUE;
     bDecimalUnits = FALSE;
+    bNewDefaultsApplied = FALSE;
 
     uiHashButtons[0] = HASH_TYPE_CRC32;
     uiHashButtons[1] = HASH_TYPE_MD5;
@@ -1140,6 +1148,7 @@ PROGRAM_OPTIONS_FILE& PROGRAM_OPTIONS_FILE::operator=(const PROGRAM_OPTIONS& oth
     bShowSizeColumn = other.bShowSizeColumn;
     bShowAllAtStart = other.bShowAllAtStart;
     bDecimalUnits = other.bDecimalUnits;
+    bNewDefaultsApplied = other.bNewDefaultsApplied;
 
     return *this;
 }
@@ -1163,6 +1172,7 @@ PROGRAM_OPTIONS& PROGRAM_OPTIONS::operator=(const PROGRAM_OPTIONS_FILE& other)
     bShowSizeColumn = other.bShowSizeColumn;
     bShowAllAtStart = other.bShowAllAtStart;
     bDecimalUnits = other.bDecimalUnits;
+    bNewDefaultsApplied = other.bNewDefaultsApplied;
     StringCchCopy(szFilenamePattern, MAX_PATH, other.szFilenamePattern);
 	bSortList = other.bSortList;
     bWinsfvComp = other.bWinsfvComp;
