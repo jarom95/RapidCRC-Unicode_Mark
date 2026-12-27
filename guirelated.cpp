@@ -26,6 +26,58 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <windowsx.h>
 #include "CSyncQueue.h"
 
+// hash columns: what the list's checksum files ask for, and what the user toggled for this list
+static bool bListType[NUM_HASH_TYPES];
+static int iColumnOverride[NUM_HASH_TYPES];	// 0: none, 1: shown, -1: hidden
+
+bool IsHashColumnShown(CONST int iHash)
+{
+	bool bUser = g_program_options.bDisplayInListView[iHash] != 0;
+	bool bAnyListType = false;
+	for(int i=0;i<NUM_HASH_TYPES;i++)
+		bAnyListType = bAnyListType || bListType[i];
+
+	// without a checksum file the user's columns apply
+	if(!g_program_options.bAutoHashColumn || !bAnyListType)
+		return bUser;
+	if(iColumnOverride[iHash] != 0)
+		return iColumnOverride[iHash] > 0;
+	return bListType[iHash] || (g_program_options.bKeepMyColumns && bUser);
+}
+
+void ClearColumnOverrides()
+{
+	ZeroMemory(iColumnOverride, sizeof(iColumnOverride));
+}
+
+// returns true if the visible columns changed
+bool SetListHashTypes(lFILEINFO *fileList, CONST bool bNewList)
+{
+	bool bBefore[NUM_HASH_TYPES];
+	for(int i=0;i<NUM_HASH_TYPES;i++)
+		bBefore[i] = IsHashColumnShown(i);
+
+	if(bNewList) {
+		ZeroMemory(bListType, sizeof(bListType));
+		ClearColumnOverrides();
+	}
+	if(fileList) {
+		// remember the types with the list, so they survive a later recalculation
+		if(fileList->uiRapidCrcMode == MODE_BSD) {
+			for(int i=0;i<NUM_HASH_TYPES;i++)
+				fileList->bShowColumn[i] = fileList->bShowColumn[i] || fileList->bDoCalculate[i];
+		} else if(fileList->uiRapidCrcMode < NUM_HASH_TYPES)
+			fileList->bShowColumn[fileList->uiRapidCrcMode] = true;
+		for(int i=0;i<NUM_HASH_TYPES;i++)
+			bListType[i] = bListType[i] || fileList->bShowColumn[i];
+	}
+
+	for(int i=0;i<NUM_HASH_TYPES;i++)
+		if(bBefore[i] != IsHashColumnShown(i))
+			return true;
+	return false;
+}
+
 // image list index of the "#" mark, right after the status icons
 #define IMAGE_CHECKING 6
 
@@ -684,12 +736,15 @@ BOOL ListViewHeaderPopup(HWND pHwnd,HMENU popup,int x,int y) {
 	int ret;
 	
     for(int i=0;i<NUM_HASH_TYPES;i++) {
-        CheckMenuItem(popup,IDM_CRC_COLUMN + i,MF_BYCOMMAND | (g_program_options.bDisplayInListView[i] ? MF_CHECKED : MF_UNCHECKED));
+        CheckMenuItem(popup,IDM_CRC_COLUMN + i,MF_BYCOMMAND | (IsHashColumnShown(i) ? MF_CHECKED : MF_UNCHECKED));
     }
 	
     ret = TrackPopupMenu(popup,TPM_RETURNCMD | TPM_NONOTIFY,x,y,0,pHwnd,NULL);
     if(ret > 0) {
-        g_program_options.bDisplayInListView[ret - IDM_CRC_COLUMN] = !g_program_options.bDisplayInListView[ret - IDM_CRC_COLUMN];
+        int iHash = ret - IDM_CRC_COLUMN;
+        bool bShow = !IsHashColumnShown(iHash);
+        g_program_options.bDisplayInListView[iHash] = bShow;
+        iColumnOverride[iHash] = bShow ? 1 : -1;
         return TRUE;
     }
 
@@ -1194,7 +1249,7 @@ BOOL SetSubItemColumns(CONST HWND hWndListView)
 	INT iCurrentSubItem = 1;
 
     for(int i=0;i<NUM_HASH_TYPES;i++) {
-        if(g_program_options.bDisplayInListView[i]){
+        if(IsHashColumnShown(i)){
 		    lvcolumn.mask = LVCF_FMT | LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM;
 		    lvcolumn.fmt = LVCFMT_LEFT;
 		    lvcolumn.cx = 0; // is resized later in WM_SIZE
@@ -1550,6 +1605,8 @@ VOID UpdateOptionsDialogControls(CONST HWND hDlg, CONST BOOL bUpdateAll, CONST P
     CheckDlgButton(hDlg, IDC_CHECK_INCLUDE_COMMENTS, pprogram_options->bIncludeFileComments ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_PROBLEMS_ON_TOP, pprogram_options->bProblemFilesOnTop ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_DECIMAL_UNITS, pprogram_options->bDecimalUnits ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hDlg, IDC_CHECK_AUTO_COLUMN, pprogram_options->bAutoHashColumn ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hDlg, IDC_CHECK_KEEP_COLUMNS, pprogram_options->bKeepMyColumns ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_SHOW_ALL, pprogram_options->bShowAllAtStart ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_SIZE_COLUMN, pprogram_options->bShowSizeColumn ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hDlg, IDC_CHECK_LARGE_MARK, pprogram_options->bShowLargeMark ? BST_CHECKED : BST_UNCHECKED);
@@ -1644,6 +1701,8 @@ VOID ClearAllItems(CONST HWND arrHwnd[ID_NUM_WINDOWS], SHOWRESULT_PARAMS * pshow
 	ListView_RemoveAllGroups(arrHwnd[ID_LISTVIEW]);
 	ShowResult(arrHwnd,NULL,pshowresult_params);
 	DisplayStatusOverview(arrHwnd[ID_EDIT_STATUS]);
+	// back to the user's own columns
+	SendMessage(arrHwnd[ID_MAIN_WND], WM_SET_LIST_TYPES, TRUE, 0);
 }
 
 /*****************************************************************************

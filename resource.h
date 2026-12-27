@@ -43,6 +43,8 @@
 #define IDC_CHECK_SIZE_COLUMN           1103
 #define IDC_CHECK_SHOW_ALL              1104
 #define IDC_CHECK_DECIMAL_UNITS         1105
+#define IDC_CHECK_AUTO_COLUMN           1106
+#define IDC_CHECK_KEEP_COLUMNS          1107
 #define IDC_RADIO_ONE_PER_FILE          1040
 #define IDC_CHECK_HIDE_VERIFIED         1040
 #define IDC_RADIO_ONE_PER_DIR           1041

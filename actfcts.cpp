@@ -999,6 +999,12 @@ bool CheckIfRehashNecessary(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST UINT uiMod
 		for(list<lFILEINFO*>::iterator it=rehashList.begin();it!=rehashList.end();it++) {
 			SyncQueue.deleteFromList(*it);
 			(*it)->bDoCalculate[uiMode] = true;
+			for(int i=0;i<NUM_HASH_TYPES;i++) {
+				if((*it)->bShowColumn[i]) {
+					(*it)->bShowColumn[uiMode] = true;
+					break;
+				}
+			}
 			(*it)->uiCmdOpts = uiCMD;
 			SyncQueue.pushQueue(*it);
 		}

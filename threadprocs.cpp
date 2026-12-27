@@ -166,6 +166,9 @@ UINT __stdcall ThreadProc_Calc(VOID * pParam)
             ListView_DeleteAllItems(arrHwnd[ID_LISTVIEW]);
         }
 
+		// in queue mode the list grows, otherwise this job replaces it
+		SendMessage(arrHwnd[ID_MAIN_WND], WM_SET_LIST_TYPES, !g_program_options.bEnableQueue, (LPARAM)fileList);
+
 		CONST BOOL bShowAll = g_program_options.bShowAllAtStart;
 		if(bShowAll)
 			InsertPendingItems(arrHwnd[ID_LISTVIEW],fileList);

@@ -189,6 +189,15 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 			break;
 		}
 		break;
+	case WM_SET_LIST_TYPES:
+        if(SetListHashTypes((lFILEINFO *)lParam, wParam != 0)) {
+            UpdateListViewColumns(arrHwnd, lAveCharWidth);
+            RECT rcMain;
+            GetClientRect(hWnd, &rcMain);
+            SendMessage(hWnd, WM_SIZE, SIZE_RESTORED, MAKELPARAM(rcMain.right, rcMain.bottom));
+            InvalidateRect(arrHwnd[ID_LISTVIEW], NULL, TRUE);
+        }
+        return 0;
 	case WM_UPDATE_OVERLAY:
         UpdateResultOverlay(hWnd);
         return 0;
@@ -443,6 +452,7 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 						    ClearAllItems(arrHwnd,&showresult_params);
 						    ListView_EnableGroupView(arrHwnd[ID_LISTVIEW],g_program_options.bEnableQueue);
 					    }
+					    ClearColumnOverrides();
 					    UpdateListViewColumns(arrHwnd, lAveCharWidth);
 					    // lay the window out again: the result marks may have been switched on or off
 					    RECT rcClient;
@@ -759,6 +769,18 @@ INT_PTR CALLBACK DlgProcOptions(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
         case IDC_CHECK_DECIMAL_UNITS:
             if(HIWORD(wParam) == BN_CLICKED){
 				program_options_temp.bDecimalUnits = (IsDlgButtonChecked(hDlg, IDC_CHECK_DECIMAL_UNITS) == BST_CHECKED);
+				return TRUE;
+			}
+			break;
+        case IDC_CHECK_AUTO_COLUMN:
+            if(HIWORD(wParam) == BN_CLICKED){
+				program_options_temp.bAutoHashColumn = (IsDlgButtonChecked(hDlg, IDC_CHECK_AUTO_COLUMN) == BST_CHECKED);
+				return TRUE;
+			}
+			break;
+        case IDC_CHECK_KEEP_COLUMNS:
+            if(HIWORD(wParam) == BN_CLICKED){
+				program_options_temp.bKeepMyColumns = (IsDlgButtonChecked(hDlg, IDC_CHECK_KEEP_COLUMNS) == BST_CHECKED);
 				return TRUE;
 			}
 			break;
@@ -1214,7 +1236,7 @@ __inline VOID ProcessTextQuery(NMLVDISPINFO * pnmlvdispinfo)
             int itemNum = pnmlvdispinfo->item.iSubItem - 1;
             int curCol = 0;
             for(int i=0;i<NUM_HASH_TYPES;i++) {
-                if(g_program_options.bDisplayInListView[i]) {
+                if(IsHashColumnShown(i)) {
                     if(curCol == itemNum) {
                         pnmlvdispinfo->item.pszText = pFileinfo->hashInfo[i].szResult.GetBuffer();
                         break;
@@ -1284,7 +1306,7 @@ __inline VOID ProcessColumnClick(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST NMLIS
         int itemNum = pnmlistview->iSubItem - 1;
         int curCol = 0;
         for(int i=0;i<NUM_HASH_TYPES;i++) {
-            if(g_program_options.bDisplayInListView[i]) {
+            if(IsHashColumnShown(i)) {
                 if(curCol == itemNum) {
                     is_info_column = false;
                     hash_num = i;
@@ -1545,7 +1567,7 @@ __inline VOID MoveAndSizeWindows(CONST HWND arrHwnd[ID_NUM_WINDOWS], CONST WORD 
 	iCurrentWidthUsed = 0;
 	iCurrentSubItem = 1;
     for(int i=0;i<NUM_HASH_TYPES;i++) {
-        if(g_program_options.bDisplayInListView[i]){
+        if(IsHashColumnShown(i)){
 		    ListView_SetColumnWidth(arrHwnd[ID_LISTVIEW], iCurrentSubItem, lACW * g_hash_type_infos[i].hash_column_width);
 		    iCurrentWidthUsed += lACW * g_hash_type_infos[i].hash_column_width;
 		    iCurrentSubItem++;

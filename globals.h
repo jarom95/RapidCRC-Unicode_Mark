@@ -63,6 +63,7 @@ PCHAR* CommandLineToArgvA(PCHAR CmdLine, int* _argc);
 #define WM_ACCEPT_PIPE				(WM_USER + 8)
 #define WM_THREAD_FILEINFO_START	(WM_USER + 9)
 #define WM_UPDATE_OVERLAY			(WM_USER + 10)
+#define WM_SET_LIST_TYPES			(WM_USER + 11)	// wParam: start a new list, lParam: lFILEINFO* or 0
 
 // some sizes for variables
 #define DEFAULT_BUFFER_SIZE_CALC	(8 * 1024)
@@ -360,6 +361,7 @@ typedef struct _lFILEINFO {
 	UINT uiRapidCrcMode;
 	int iGroupId;
 	TCHAR g_szBasePath[MAX_PATH_EX];
+	bool bShowColumn[NUM_HASH_TYPES] = {};	// hashes this list got from its checksum file
 	_lFILEINFO() {qwFilesizeSum=0;uiCmdOpts=CMD_NORMAL;
 				  uiRapidCrcMode=MODE_NORMAL;iGroupId=0;g_szBasePath[0]=TEXT('\0');
                   for(int i=0;i<NUM_HASH_TYPES;i++){
@@ -486,6 +488,8 @@ struct PROGRAM_OPTIONS_FILE {
     BOOL            bShowAllAtStart;
     BOOL            bDecimalUnits;
     BOOL            bNewDefaultsApplied;
+    BOOL            bAutoHashColumn;
+    BOOL            bKeepMyColumns;
     void            SetDefaults();
     PROGRAM_OPTIONS_FILE& operator=(const PROGRAM_OPTIONS& other);
 };
@@ -533,6 +537,8 @@ struct PROGRAM_OPTIONS {
     BOOL            bShowAllAtStart;
     BOOL            bDecimalUnits;
     BOOL            bNewDefaultsApplied;
+    BOOL            bAutoHashColumn;
+    BOOL            bKeepMyColumns;
     PROGRAM_OPTIONS& operator=(const PROGRAM_OPTIONS_FILE& other);
 };
 
@@ -623,6 +629,9 @@ VOID CreateResultOverlay(CONST HWND hMainWnd);
 VOID UpdateResultOverlay(CONST HWND hMainWnd);
 VOID HideResultOverlay(CONST HWND hMainWnd);
 VOID ScrollToFirstProblem(CONST HWND hListView);
+bool IsHashColumnShown(CONST int iHash);
+bool SetListHashTypes(lFILEINFO *fileList, CONST bool bNewList);
+void ClearColumnOverrides();
 VOID InsertPendingItems(CONST HWND hListView, lFILEINFO *fileList);
 VOID UpdateProcessedItem(CONST HWND hListView, FILEINFO *pFileinfo, lFILEINFO *fileList);
 VOID ScrollToCurrentItem(CONST HWND hListView, CONST FILEINFO *pFileinfo);

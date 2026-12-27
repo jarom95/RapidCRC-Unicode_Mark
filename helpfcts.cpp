@@ -1055,6 +1055,8 @@ void PROGRAM_OPTIONS_FILE::SetDefaults()
     bShowAllAtStart = TRUE;
     bDecimalUnits = FALSE;
     bNewDefaultsApplied = FALSE;
+    bAutoHashColumn = TRUE;
+    bKeepMyColumns = FALSE;
 
     uiHashButtons[0] = HASH_TYPE_CRC32;
     uiHashButtons[1] = HASH_TYPE_MD5;
@@ -1149,6 +1151,8 @@ PROGRAM_OPTIONS_FILE& PROGRAM_OPTIONS_FILE::operator=(const PROGRAM_OPTIONS& oth
     bShowAllAtStart = other.bShowAllAtStart;
     bDecimalUnits = other.bDecimalUnits;
     bNewDefaultsApplied = other.bNewDefaultsApplied;
+    bAutoHashColumn = other.bAutoHashColumn;
+    bKeepMyColumns = other.bKeepMyColumns;
 
     return *this;
 }
@@ -1173,6 +1177,8 @@ PROGRAM_OPTIONS& PROGRAM_OPTIONS::operator=(const PROGRAM_OPTIONS_FILE& other)
     bShowAllAtStart = other.bShowAllAtStart;
     bDecimalUnits = other.bDecimalUnits;
     bNewDefaultsApplied = other.bNewDefaultsApplied;
+    bAutoHashColumn = other.bAutoHashColumn;
+    bKeepMyColumns = other.bKeepMyColumns;
     StringCchCopy(szFilenamePattern, MAX_PATH, other.szFilenamePattern);
 	bSortList = other.bSortList;
     bWinsfvComp = other.bWinsfvComp;
